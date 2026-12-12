@@ -42,7 +42,7 @@ class ChunkContentTest {
                 ChunkSource.ARTICLE -> getArticle(chunk.documentId, section).let {
                     it is GetArticleResult.Found || it is GetArticleResult.FoundSection
                 }
-                ChunkSource.DOCUMENT -> getDoc(DocId(chunk.documentId), section).let {
+                ChunkSource.RULE_DOCUMENT -> getDoc(DocId(chunk.documentId), section).let {
                     it is GetDocResult.Found || it is GetDocResult.FoundSection
                 }
             }

@@ -20,7 +20,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 
 /** Topics, aliases and glossary entries in `_collection.yaml`. */
-class CuratedCatalogueTest {
+class CuratedMetadataTest {
     @TempDir
     lateinit var root: Path
 

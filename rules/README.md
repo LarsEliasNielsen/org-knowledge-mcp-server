@@ -1,6 +1,7 @@
 # Rule base
 
-Shared organization rules served by the knowledge MCP server. This README is not served.
+Shared organization rules served by the knowledge MCP server. This README is not served. The
+[glossary](../docs/glossary.md) defines the terms used here.
 
 ## Layout
 

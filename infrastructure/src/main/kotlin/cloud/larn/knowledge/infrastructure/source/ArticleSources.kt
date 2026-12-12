@@ -73,7 +73,7 @@ object ArticleFiles {
         val folders = mutableMapOf<String, String>()
         val errors = mutableListOf<ContentError>()
         val warnings = mutableListOf<ContentError>()
-        val catalogues = mutableMapOf<String, Pair<String, CollectionYaml>>()
+        val collectionFiles = mutableMapOf<String, Pair<String, CollectionYaml>>()
 
         /** The text that passed the safeguards, or null when they found a hard error. */
         fun safe(file: ArticleFile, text: String, markdown: Boolean): String? {
@@ -89,7 +89,7 @@ object ArticleFiles {
                     collection(file, text, errors)?.let { (folder, collection, yaml) ->
                         written[collection.name] = collection
                         folders[collection.name] = folder
-                        catalogues[collection.name] = file.path to yaml
+                        collectionFiles[collection.name] = file.path to yaml
                     }
                 }
                 isArticle(file.path) -> text(file, errors, allowEmpty = false)?.let { safe(file, it, markdown = true) }?.let { text ->
@@ -107,7 +107,7 @@ object ArticleFiles {
 
         val collections = folders.map { (name, folder) ->
             val collection = written[name] ?: ArticleCollection(name, titleFromName(folder))
-            catalogues[name]?.let { (path, yaml) -> catalogue(collection, path, yaml, articles, warnings) } ?: collection
+            collectionFiles[name]?.let { (path, yaml) -> applyCuratedMetadata(collection, path, yaml, articles, warnings) } ?: collection
         }
         return ArticleLoad(articles, collections.sortedBy { it.name }, errors, warnings)
     }
@@ -161,7 +161,7 @@ object ArticleFiles {
      * [articles]), glossary entries onto the collection. An entry naming an article or section that does not exist is
      * a warning, since a re-export can rename pages: the topics are dropped, a glossary entry is kept without the link.
      */
-    private fun catalogue(
+    private fun applyCuratedMetadata(
         collection: ArticleCollection,
         path: String,
         yaml: CollectionYaml,

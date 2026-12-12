@@ -1,7 +1,7 @@
 package cloud.larn.knowledge.domain
 
 /** Where a chunk comes from: a free-form article, or the prose of a front-matter rule document. */
-enum class ChunkSource { ARTICLE, DOCUMENT }
+enum class ChunkSource { ARTICLE, RULE_DOCUMENT }
 
 /**
  * A piece of an article or rule document small enough to read on its own: the unit search ranks and returns.
@@ -90,7 +90,7 @@ object Chunker {
         close(lines.size)
 
         return build(segments) { n, segment, text ->
-            Chunk("${doc.id}#$n", ChunkSource.DOCUMENT, doc.id.value, doc.title, segment.path, segment.section, text, null, doc.sourcePath)
+            Chunk("${doc.id}#$n", ChunkSource.RULE_DOCUMENT, doc.id.value, doc.title, segment.path, segment.section, text, null, doc.sourcePath)
         }
     }
 

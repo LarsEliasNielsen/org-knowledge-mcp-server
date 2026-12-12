@@ -22,6 +22,13 @@ A new delivery mechanism, such as a lint CLI for project repos, becomes a module
 Content and server share one repo. The loaders take the rules and articles locations as configuration, so the content can move to
 its own repo later without code changes.
 
+## Bounded contexts
+
+The code holds three bounded contexts, defined in the [glossary](glossary.md): rules (rule documents, the rule base and
+`get_guidelines`), articles (articles, collections and term definitions) and search (chunks and the index over both).
+They share the modules rather than owning one each, and meet only at ids and slugs: articles never produce rules, and
+search points back to `get_doc` or `get_article` for full text.
+
 ## Request handling
 
 `/mcp` runs the SDK's stateless Streamable HTTP transport (`mcpStatelessStreamableHttp`), which builds a fresh MCP

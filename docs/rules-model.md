@@ -1,7 +1,7 @@
 # Rules model
 
 How the server turns documents and a project context into the rules in effect. For writing documents (front matter
-fields, rule syntax), see [rules/README.md](../rules/README.md).
+fields, rule syntax), see [rules/README.md](../rules/README.md); for the terms used, see the [glossary](glossary.md).
 
 ## Layers and scope
 

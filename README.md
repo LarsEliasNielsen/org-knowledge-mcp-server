@@ -5,10 +5,13 @@ organization's shared engineering knowledge: guidelines per programming language
 (ADRs) and team conventions. The content is plain Markdown in this repo, validated by the build and baked into the
 server, so every agent works from the same current rules.
 
-The repo holds two things:
+The repo holds three things:
 
-- `rules/`, the content: Markdown documents with YAML front matter, owned by guilds and teams.
+- `rules/`: rule documents, Markdown with YAML front matter, owned by guilds and teams. Their rules are binding.
+- `articles/`: free-form Markdown pages grouped in collections, served as reference material and searchable.
 - The server: a Kotlin + Ktor application exposing that content as read-only MCP tools.
+
+[docs/glossary.md](docs/glossary.md) defines the terms used throughout: rule, article, collection, knowledge and more.
 
 ## How it works
 
@@ -47,14 +50,15 @@ HTTP at `/mcp`. `GET /health` serves health checks.
 ## Repository layout
 
 ```
-rules/            Rules (Markdown with front matter), the source of truth
+rules/            Rule documents (Markdown with front matter), the source of truth for rules
+articles/         Articles (free-form Markdown), grouped in collections
 domain/           Gradle module: rules model and policy
 application/      Gradle module: use cases and ports
 infrastructure/   Gradle module: parsing and loading adapters
 server/           Gradle module: Ktor app and MCP tools
 examples/         A sample project repo wired to the server
 build-logic/      Shared Gradle convention plugins
-docs/             Architecture, rules model and operating guides
+docs/             Glossary, architecture, rules model and operating guides
 ```
 
 The modules follow Clean Architecture with dependencies pointing inward only. See

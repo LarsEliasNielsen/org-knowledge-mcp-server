@@ -127,6 +127,6 @@ class ChunkerTest {
         )
         chunks.map { it.section?.value } shouldContainExactly listOf(null, "exceptions", "exceptions", "logging")
         chunks[2].text shouldNotContain "status: deprecated"
-        chunks.all { it.source == ChunkSource.DOCUMENT && it.collection == null && it.documentId == "java-errors" } shouldBe true
+        chunks.all { it.source == ChunkSource.RULE_DOCUMENT && it.collection == null && it.documentId == "java-errors" } shouldBe true
     }
 }

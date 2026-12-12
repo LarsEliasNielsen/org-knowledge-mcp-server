@@ -98,7 +98,7 @@ class SearchDocsTool(
 
     private fun kindLabel(hit: SearchHit) = when (hit.chunk.source) {
         ChunkSource.ARTICLE -> "article (background)"
-        ChunkSource.DOCUMENT -> "rule document (get_guidelines is authoritative for its rules)"
+        ChunkSource.RULE_DOCUMENT -> "rule document (get_guidelines is authoritative for its rules)"
     }
 
     private fun attributes(hit: SearchHit): Map<String, String> = buildMap {
@@ -108,7 +108,7 @@ class SearchDocsTool(
 
     private fun sourcePath(hit: SearchHit) = when (hit.chunk.source) {
         ChunkSource.ARTICLE -> "${ReferenceMaterial.ROOT}/${hit.chunk.sourcePath}"
-        ChunkSource.DOCUMENT -> "rules/${hit.chunk.sourcePath}"
+        ChunkSource.RULE_DOCUMENT -> "rules/${hit.chunk.sourcePath}"
     }
 
     private fun readTool(hit: SearchHit) = if (hit.chunk.source == ChunkSource.ARTICLE) GetArticleTool.NAME else GetDocTool.NAME
