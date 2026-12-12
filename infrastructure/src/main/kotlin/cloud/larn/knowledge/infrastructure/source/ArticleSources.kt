@@ -8,6 +8,7 @@ import cloud.larn.knowledge.domain.ArticleCollection
 import cloud.larn.knowledge.domain.Slug
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParseResult
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParser
+import cloud.larn.knowledge.infrastructure.parsing.ArticleSafeguards
 import cloud.larn.knowledge.infrastructure.parsing.CollectionYaml
 import cloud.larn.knowledge.infrastructure.parsing.KnowledgePath
 import cloud.larn.knowledge.infrastructure.parsing.titleFromName
@@ -39,6 +40,7 @@ internal class ArticleFile(val path: String, val lastChanged: LocalDate?, val re
  * skipped, so images and attachments are never served.
  *
  * A file that is not valid UTF-8, is empty or is larger than [MAX_BYTES] is an error, as is a malformed collection file.
+ * Every file passes [ArticleSafeguards] before it is parsed.
  */
 object ArticleFiles {
     const val COLLECTION_FILE = "_collection.yaml"
@@ -58,22 +60,34 @@ object ArticleFiles {
 
     private fun segments(relativePath: String) = KnowledgePath.normalize(relativePath).split('/')
 
-    internal fun loadAll(parser: ArticleParser, files: Sequence<ArticleFile>): ArticleLoad {
+    internal fun loadAll(
+        parser: ArticleParser,
+        files: Sequence<ArticleFile>,
+        safeguards: ArticleSafeguards = ArticleSafeguards.DEFAULT,
+    ): ArticleLoad {
         val articles = mutableListOf<Article>()
         val written = mutableMapOf<String, ArticleCollection>()
         val folders = mutableMapOf<String, String>()
         val errors = mutableListOf<KnowledgeError>()
         val warnings = mutableListOf<KnowledgeError>()
 
+        /** The text that passed the safeguards, or null when they found a hard error. */
+        fun safe(file: ArticleFile, text: String, markdown: Boolean): String? {
+            val checked = safeguards.check(file.path, text, markdown)
+            errors += checked.errors
+            warnings += checked.warnings
+            return checked.text.takeIf { checked.errors.isEmpty() }
+        }
+
         files.sortedBy { it.path }.forEach { file ->
             when {
-                isCollectionFile(file.path) -> text(file, errors, allowEmpty = true)?.let { text ->
+                isCollectionFile(file.path) -> text(file, errors, allowEmpty = true)?.let { safe(file, it, markdown = false) }?.let { text ->
                     collection(file, text, errors)?.let { (folder, collection) ->
                         written[collection.name] = collection
                         folders[collection.name] = folder
                     }
                 }
-                isArticle(file.path) -> text(file, errors, allowEmpty = false)?.let { text ->
+                isArticle(file.path) -> text(file, errors, allowEmpty = false)?.let { safe(file, it, markdown = true) }?.let { text ->
                     when (val result = parser.parse(file.path, text)) {
                         is ArticleParseResult.Success -> {
                             articles += result.article.copy(lastChanged = file.lastChanged)

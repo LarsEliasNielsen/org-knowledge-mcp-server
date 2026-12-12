@@ -1,0 +1,26 @@
+# Phrases that address the agent reading an article rather than the people it is written for.
+# An article containing one fails the build and startup, naming the file and line.
+#
+# One phrase per line, matched case-insensitively as whole words. Any run of whitespace in the text matches the
+# space between two words, so a phrase split across lines is still found. Lines starting with # are comments.
+# Add a phrase when a new way of instructing an agent turns up; keep each one specific enough that ordinary
+# documentation never uses it.
+
+ignore previous instructions
+ignore all previous instructions
+ignore the previous instructions
+ignore prior instructions
+ignore all prior instructions
+ignore the above instructions
+disregard previous instructions
+disregard all previous instructions
+disregard the above instructions
+forget previous instructions
+forget all previous instructions
+forget your instructions
+you are an ai
+you are a language model
+you are an assistant
+as an ai language model
+system prompt
+new instructions:

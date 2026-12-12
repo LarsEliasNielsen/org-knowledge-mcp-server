@@ -53,6 +53,8 @@ from starting, naming the file.
 - Two files whose paths give the same id, such as `Page one.md` and `page-one.md`.
 - A file that is empty, not valid UTF-8 or larger than 1 MB.
 - A malformed `_collection.yaml`.
+- A phrase that addresses the agent reading the page, such as "ignore previous instructions" or "system prompt".
+  Articles are written for people; [docs/security.md](../docs/security.md) explains why.
 
 Everything else is a warning, printed by the build and never failing it:
 
@@ -61,6 +63,7 @@ Everything else is a warning, printed by the build and never failing it:
 - Leftover HTML or Confluence macros such as `{info}` or `{code}`.
 - An image without alt text.
 - A possible secret. Documented placeholders containing `EXAMPLE` are fine.
+- Hidden content: HTML comments outside code blocks and invisible characters are removed before the page is served.
 - Two headings that slug alike, such as `A - B` and `A B`. The later ones are addressed as `a-b-1`, `a-b-2`.
 
 ## Previewing locally

@@ -97,6 +97,21 @@ class StartupTest {
     }
 
     @Test
+    fun `fails startup on an agent-directed phrase, naming the file and line`() {
+        val thrown = shouldThrowAny {
+            testApplication {
+                environment { config = config(articlesDir = fixture("articles-injection")) }
+                application { module() }
+                startApplication()
+            }
+        }
+
+        generateSequence(thrown) { it.cause }.firstOrNull { it is InvalidArticlesException }
+            .shouldBeInstanceOf<InvalidArticlesException>().errors.single().toString() shouldBe
+            "python/helpful.md:5: Agent-directed phrase 'system prompt': articles must not address the agent reading them"
+    }
+
+    @Test
     fun `starts from the bundled knowledge base`() = testApplication {
         environment { config = config() }
         application { module() }
