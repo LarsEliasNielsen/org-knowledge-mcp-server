@@ -39,8 +39,8 @@ tasks.test {
     val articleQuestions = project(":infrastructure").layout.projectDirectory.file("src/test/resources/evaluation/article-questions.yaml")
     inputs.file(articleQuestions).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("articleQuestions", articleQuestions.asFile.absolutePath)
-    // The share of evaluation questions whose article must rank in the top 3; -PsearchHitRateTarget=0.9 raises it.
-    systemProperty("searchHitRateTarget", providers.gradleProperty("searchHitRateTarget").getOrElse("0.80"))
+    // The share of evaluation questions whose article must rank in the top 3; -PsearchHitRateTarget overrides it.
+    systemProperty("searchHitRateTarget", providers.gradleProperty("searchHitRateTarget").getOrElse("0.90"))
 }
 
 // Content version = git SHA of the build, bundled as a classpath resource. A build with uncommitted or untracked

@@ -31,8 +31,8 @@
   to the build output without failing, so a bad article never blocks a rule change.
 - `SearchEvaluationTest` runs the evaluation questions in
   `infrastructure/src/test/resources/evaluation/article-questions.yaml` through the search index over the shipped
-  content. It prints each question as a hit or a miss, with what ranked instead, and fails when fewer than 80% find
-  their article (or an alternative) in the top 3; `-PsearchHitRateTarget=0.9` raises the bar. It also fails when the
+  content. It prints each question as a hit or a miss, with what ranked instead, and fails when fewer than 90% find
+  their article (or an alternative) in the top 3; `-PsearchHitRateTarget=0.95` changes the bar. It also fails when the
   index for a generated corpus of 1,000 articles takes 2 seconds or more to build.
 - A test resolves the `.knowledge.yaml` of `examples/sample-project` against `knowledge/` and fails on any warning, so
   the sample stays in sync with the content.

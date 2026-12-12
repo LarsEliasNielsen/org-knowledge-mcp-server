@@ -28,7 +28,7 @@ class SearchEvaluationTest {
     /** One evaluation question and the article ids that answer it, alternatives included. */
     private data class Question(val id: String, val text: String, val answers: List<String>)
 
-    private val target = System.getProperty("searchHitRateTarget")?.toDouble() ?: 0.80
+    private val target = System.getProperty("searchHitRateTarget")?.toDouble() ?: 0.90
 
     @Test
     fun `the right article ranks in the top 3 for enough evaluation questions`() {

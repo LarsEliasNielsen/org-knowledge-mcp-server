@@ -10,7 +10,7 @@ articles:
     topics: [invoice states, correcting a sent invoice, unpaid invoices]
     aliases: [invoice status, invoice workflow]
   pricing-models:
-    topics: [how usage becomes a price, plan changes mid-period, minimum commitments]
+    topics: [how usage becomes a price, why more usage can lower the bill, plan changes mid-period, minimum commitments]
     aliases: [price plans, tariffs]
   usage-ingestion:
     topics: [sending usage events, duplicate usage events, usage after the period closed]
@@ -23,7 +23,7 @@ articles:
     aliases: [payment declines, failed payments]
   payments/settlement-and-payouts:
     topics: [when money reaches our bank account, matching payouts to payments]
-    aliases: [payout reconciliation, bank transfers from the PSP]
+    aliases: [payout reconciliation, bank transfers]
 
 glossary:
   - term: EU
