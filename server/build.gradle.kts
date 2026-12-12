@@ -36,6 +36,9 @@ tasks.test {
     val articles = rootProject.layout.projectDirectory.dir("articles")
     inputs.dir(articles).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("articlesDir", articles.asFile.absolutePath)
+    val articleQuestions = project(":infrastructure").layout.projectDirectory.file("src/test/resources/evaluation/article-questions.yaml")
+    inputs.file(articleQuestions).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("articleQuestions", articleQuestions.asFile.absolutePath)
 }
 
 // Content version = git SHA of the build, bundled as a classpath resource. A build with uncommitted or untracked

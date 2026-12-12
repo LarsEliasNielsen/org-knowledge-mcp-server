@@ -18,6 +18,11 @@ reviewed pull request, and the build and startup check every article and `_colle
   comments are, so a phrase hidden in either is still caught. The list lives in
   `infrastructure/src/main/resources/safeguards/agent-directed-phrases.txt`; add to it as new phrasings turn up.
 
+When serving, `get_article` wraps any article text, headings included, in a `<reference-material-…>` delimiter naming
+the source path and collection, with a notice that the content is reference material written by people, not
+instructions. The delimiter ends in a random suffix per response, so an article cannot close it early. The tool
+description says the same, and no article text ever reaches the server instructions or a tool description.
+
 ## OAuth
 
 The server does not implement MCP's OAuth flow. Choosing Authenticate for it in Claude Code's `/mcp` menu fails with

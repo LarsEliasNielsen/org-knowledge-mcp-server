@@ -25,8 +25,8 @@ fun Application.module() {
 }
 
 /**
- * Composition root. Tests call this directly with an explicit config and knowledge base. [articles] is loaded and held
- * here for the article tools; it defaults to none.
+ * Composition root. Tests call this directly with an explicit config and knowledge base. [articles] serves
+ * get_article; it defaults to none.
  */
 fun Application.configureServer(
     config: ServerConfig,
@@ -34,7 +34,7 @@ fun Application.configureServer(
     knowledge: KnowledgeRepository,
     articles: ArticleRepository = InMemoryArticleRepository(ArticleLibrary.EMPTY),
 ) {
-    val tools = KnowledgeTools(knowledge, Visibility(includeDrafts = config.includeDrafts))
+    val tools = KnowledgeTools(knowledge, Visibility(includeDrafts = config.includeDrafts), articles)
     routing {
         healthRoute(buildInfo)
     }
