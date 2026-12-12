@@ -1,0 +1,3 @@
+title: Architecture
+owner: architecture-board
+description: Architecture patterns and decisions for our services - layering, modules, events and APIs.

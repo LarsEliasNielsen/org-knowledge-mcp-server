@@ -1,0 +1,3 @@
+title: Kotlin guidelines
+owner: kotlin-guild
+description: How we write Kotlin services - style, domain modelling, persistence, concurrency and builds.
