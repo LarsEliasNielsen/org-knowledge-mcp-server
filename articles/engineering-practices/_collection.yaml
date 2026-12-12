@@ -1,3 +1,71 @@
 title: Engineering practices
 owner: engineering-leads
 description: Language-neutral practices - principles, commits, documentation, secrets, logging and observability.
+
+articles:
+  commit-messages:
+    topics: [how to write a commit message, commit subject line]
+    aliases: [git commit conventions]
+  glossary-of-engineering-acronyms:
+    topics: [what an engineering acronym means, reliability terms, delivery metrics]
+    aliases: [abbreviations, engineering terms]
+  logging-and-observability:
+    topics: [what to log, log levels, tracing a request across services, alerting on metrics]
+    aliases: [monitoring, telemetry]
+  philosophy:
+    topics: [engineering values, how we make trade-offs]
+    aliases: [principles]
+  secrets-handling:
+    topics: [where to keep passwords and API keys, a leaked secret, local development credentials]
+    aliases: [credentials, secret management]
+  writing-documentation:
+    topics: [how to write docs, where documentation belongs, documentation style]
+    aliases: [docs, technical writing]
+
+glossary:
+  - term: DORA
+    expansion: DevOps Research and Assessment
+    definition: The research program behind the four delivery metrics - deployment frequency, lead time for changes, change failure rate and time to restore service.
+    article: glossary-of-engineering-acronyms
+    section: delivery-performance
+  - term: AWS
+    expansion: Amazon Web Services
+    definition: Amazon's cloud platform; its documentation publishes example access keys such as AKIAIOSFODNN7EXAMPLE.
+    article: secrets-handling
+  - term: TLS
+    expansion: Transport Layer Security
+    definition: The protocol that encrypts network connections, as in HTTPS; mutual TLS also authenticates the client.
+    article: glossary-of-engineering-acronyms
+    section: security
+  - term: IP
+    expansion: Internet Protocol
+    definition: The protocol that addresses machines on a network; an IP address can identify a person and counts as personal data.
+    article: glossary-of-engineering-acronyms
+    section: security
+  - term: ID
+    expansion: identifier
+    definition: A value that identifies one thing, such as a customer ID or a correlation ID.
+    article: logging-and-observability
+    section: correlation-ids
+  - term: JSON
+    expansion: JavaScript Object Notation
+    definition: A text format for structured data; structured logs and API bodies are written in it.
+    article: logging-and-observability
+    section: structured-logging
+  - term: SLF4J
+    expansion: Simple Logging Facade for Java
+    definition: The logging API JVM services log through, with the logging framework plugged in behind it.
+    article: logging-and-observability
+    section: on-the-jvm
+  - term: JVM
+    expansion: Java Virtual Machine
+    definition: The runtime that runs Java and Kotlin code.
+    article: logging-and-observability
+    section: on-the-jvm
+  - term: UTC
+    expansion: Coordinated Universal Time
+    definition: The time standard without time zones or daylight saving; times in logs, events and documentation are given in UTC.
+    article: writing-documentation
+  - term: UI
+    expansion: user interface
+    definition: The screens and controls people use to interact with a system.

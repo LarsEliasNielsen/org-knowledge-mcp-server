@@ -36,3 +36,10 @@
   index for a generated corpus of 1,000 articles takes 2 seconds or more to build.
 - A test resolves the `.knowledge.yaml` of `examples/sample-project` against `knowledge/` and fails on any warning, so
   the sample stays in sync with the content.
+
+## Cataloguing articles
+
+The `catalogue-articles` Claude Code skill (`.claude/skills/catalogue-articles/SKILL.md`) drafts topics, aliases and
+glossary entries into a collection's `_collection.yaml` for review in a pull request. It never edits articles. Run it
+in a local checkout when articles are added, or when `AcronymCoverageTest` lists acronyms without a definition: the
+test fails on any acronym used in an article that neither an article nor a curated glossary defines.

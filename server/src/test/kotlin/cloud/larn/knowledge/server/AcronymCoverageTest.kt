@@ -8,11 +8,14 @@ import kotlin.test.Test
 /**
  * Every acronym used in the pilot's prose resolves through define_term. An acronym is a word of 2 to 6 capitals or
  * digits outside code, a plural `s` aside; [NOT_ACRONYMS] lists capitalised words that are codes or names instead.
+ * A run of acronyms such as `PCI DSS` resolves as a whole, or else each of its words must.
  */
 class AcronymCoverageTest {
     @Test
     fun `every acronym in the articles resolves through define_term`() {
-        val unresolved = acronymsInArticles().filter { bundledGlossary.define(it).isEmpty() } - PENDING
+        val unresolved = acronymsInArticles().flatMap { run ->
+            if (bundledGlossary.define(run).isNotEmpty()) emptyList() else run.split(' ').filter { bundledGlossary.define(it).isEmpty() }
+        }.toSet() - PENDING
         val nowResolved = PENDING.filter { bundledGlossary.define(it).isNotEmpty() }
 
         System.err.println("Acronyms without a definition: ${unresolved.sorted().joinToString().ifEmpty { "none" }}")
@@ -34,24 +37,26 @@ class AcronymCoverageTest {
                     fence = marker
                     emptyList()
                 }
-                else -> ACRONYM.findAll(line.replace(INLINE_CODE, "").replace(LINK_TARGET, "]")).map { it.groupValues[1] }.toList()
+                else -> ACRONYM_RUN.findAll(line.replace(INLINE_CODE, "").replace(LINK_TARGET, "]"))
+                    .map { match -> match.value.split(' ').map { it.removeSuffix("s") }.joinToString(" ") }
+                    .toList()
             }
         }
-    }.filter { it.count(Char::isLetter) >= 2 && it !in NOT_ACRONYMS }.toSet()
+    }.map { run -> run.split(' ').filter { it.count(Char::isLetter) >= 2 && it !in NOT_ACRONYMS }.joinToString(" ") }
+        .filter(String::isNotEmpty)
+        .toSet()
 
     private companion object {
         val FENCE = Regex("^ {0,3}(`{3,}|~{3,})")
         val INLINE_CODE = Regex("`[^`]*`")
         val LINK_TARGET = Regex("]\\([^)]*\\)")
-        val ACRONYM = Regex("(?<![\\w-])([A-Z][A-Z0-9]{1,5})s?(?![\\w-])")
+        private const val ACRONYM = "[A-Z][A-Z0-9]{1,5}s?"
+        val ACRONYM_RUN = Regex("(?<![\\w-])$ACRONYM(?: $ACRONYM)*(?![\\w-])")
 
         /** Capitalised words that are not acronyms: currency codes (ISO 4217) and file names. */
         val NOT_ACRONYMS = setOf("EUR", "DKK", "USD", "JPY", "BHD", "KWD", "README")
 
         /** Acronyms not yet defined anywhere. Curated glossary entries in `_collection.yaml` are to empty this list. */
-        val PENDING = setOf(
-            "ASCII", "AWS", "BOM", "DORA", "DSL", "DSS", "DTO", "E2E", "EU", "GB", "HTTP", "ID", "IO", "IP", "ISO", "JDK", "JEP",
-            "JSON", "JVM", "MVC", "PCI", "PDF", "PEP", "RFC", "SDK", "SLF4J", "SQL", "TLS", "UI", "URL", "UTC", "UUID",
-        )
+        val PENDING = emptySet<String>()
     }
 }
