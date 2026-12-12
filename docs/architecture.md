@@ -11,9 +11,9 @@ server  →  infrastructure  →  application  →  domain
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| `domain` | Entities and value objects: documents, rules, rule ids, scopes, layers, project contexts and overrides, and the `KnowledgeBase` aggregate. Pure policy such as scope matching and scope narrowing. | Kotlin stdlib only |
+| `domain` | Entities and value objects: documents, rules, rule ids, scopes, layers, project contexts and overrides, the `KnowledgeBase` aggregate, and articles with their ids and sections. Pure policy such as scope matching and scope narrowing. | Kotlin stdlib only |
 | `application` | Use cases: `GetGuidelines` (the layer resolver), `ListDocs`, `GetDoc` and `ValidateKnowledgeBase` (all checks across documents). Defines the ports `KnowledgeSource` and `KnowledgeRepository`. | `domain` |
-| `infrastructure` | Adapters: the Markdown parser (commonmark-java plus kaml for front matter), the `.knowledge.yaml` manifest parser, filesystem and classpath knowledge sources, and the in-memory repository the server reads from. | `application` |
+| `infrastructure` | Adapters: the Markdown parser (commonmark-java plus kaml for front matter), the lenient article parser (commonmark-java, no front matter), the `.knowledge.yaml` manifest parser, filesystem and classpath knowledge sources, and the in-memory repository the server reads from. | `application` |
 | `server` | The Ktor application: configuration, startup loading and validation, `/health`, the MCP endpoint and tool definitions that map use-case results to MCP results. Composition root in `Application.kt`. Bundles `knowledge/` into the JAR. | all of the above |
 
 A new delivery mechanism, such as a lint CLI for project repos, becomes a module next to `server` and reuses
