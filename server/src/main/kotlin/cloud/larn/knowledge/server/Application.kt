@@ -20,7 +20,7 @@ import io.modelcontextprotocol.kotlin.sdk.server.mcpStatelessStreamableHttp
 fun Application.module() {
     val config = environment.config.toServerConfig()
     val knowledge = InMemoryKnowledgeRepository(loadKnowledgeBase(config, log))
-    val articles = InMemoryArticleRepository(loadArticles(config, log))
+    val articles = loadArticles(config, log)
     configureServer(config, BuildInfo.load(), knowledge, articles)
 }
 

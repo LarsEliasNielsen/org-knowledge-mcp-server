@@ -24,10 +24,20 @@ fun interface ArticleSource {
     fun load(): ArticleLoad
 }
 
-/** The articles and collections that parsed, plus every error from files that did not. */
-data class ArticleLoad(val articles: List<Article>, val collections: List<ArticleCollection>, val errors: List<KnowledgeError>)
+/**
+ * The articles and collections that parsed, every error from files that could not be loaded, and warnings about
+ * files that loaded but need attention.
+ */
+data class ArticleLoad(
+    val articles: List<Article>,
+    val collections: List<ArticleCollection>,
+    val errors: List<KnowledgeError>,
+    val warnings: List<KnowledgeError> = emptyList(),
+)
 
-/** Holds the articles the use cases currently serve. */
-fun interface ArticleRepository {
+/** Holds the articles the use cases currently serve, and the warnings found when they were loaded. */
+interface ArticleRepository {
     fun current(): ArticleLibrary
+
+    fun warnings(): List<KnowledgeError>
 }

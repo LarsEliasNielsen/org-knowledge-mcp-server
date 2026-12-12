@@ -1,7 +1,8 @@
 package cloud.larn.knowledge.server
 
+import cloud.larn.knowledge.application.ArticleValidationResult
 import cloud.larn.knowledge.application.KnowledgeError
-import cloud.larn.knowledge.domain.ArticleLibrary
+import cloud.larn.knowledge.application.ValidateArticles
 import cloud.larn.knowledge.application.ValidateKnowledgeBase
 import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.domain.KnowledgeBase
@@ -9,6 +10,7 @@ import cloud.larn.knowledge.infrastructure.source.ClasspathArticleSource
 import cloud.larn.knowledge.infrastructure.source.ClasspathKnowledgeSource
 import cloud.larn.knowledge.infrastructure.source.FileSystemArticleSource
 import cloud.larn.knowledge.infrastructure.source.FileSystemKnowledgeSource
+import cloud.larn.knowledge.infrastructure.source.InMemoryArticleRepository
 import cloud.larn.knowledge.server.config.ServerConfig
 import org.slf4j.Logger
 
@@ -37,21 +39,27 @@ fun loadKnowledgeBase(config: ServerConfig, log: Logger): KnowledgeBase {
 }
 
 /**
- * Loads the articles at startup, separately from the knowledge base: they never produce rules. Logs every error and
- * throws, so startup fails, if any file cannot be loaded.
+ * Loads and checks the articles at startup, separately from the knowledge base: they never produce rules. Logs every
+ * warning, and every error before throwing, so startup fails on a hard error.
  */
-fun loadArticles(config: ServerConfig, log: Logger): ArticleLibrary {
+fun loadArticles(config: ServerConfig, log: Logger): InMemoryArticleRepository {
     val (source, description) = config.articlesDir
         ?.let { FileSystemArticleSource(it) to "directory ${it.toAbsolutePath()}" }
         ?: (ClasspathArticleSource() to "bundled classpath copy")
 
-    val load = source.load()
-    if (load.errors.isNotEmpty()) {
-        log.error("Articles from $description have ${load.errors.size} error(s)")
-        load.errors.forEach { log.error("  {}", it) }
-        throw InvalidArticlesException(load.errors)
+    val result = ValidateArticles(source)()
+    if (result.warnings.isNotEmpty()) {
+        log.warn("Articles from $description have ${result.warnings.size} warning(s)")
+        result.warnings.forEach { log.warn("  {}", it) }
     }
-    return ArticleLibrary(load.articles, load.collections).also {
-        log.info("Loaded ${it.articles.size} articles in ${it.collections.size} collections from $description")
+    return when (result) {
+        is ArticleValidationResult.Valid -> InMemoryArticleRepository(result.library, result.warnings).also {
+            log.info("Loaded ${result.library.articles.size} articles in ${result.library.collections.size} collections from $description")
+        }
+        is ArticleValidationResult.Invalid -> {
+            log.error("Articles from $description have ${result.errors.size} error(s)")
+            result.errors.forEach { log.error("  {}", it) }
+            throw InvalidArticlesException(result.errors)
+        }
     }
 }

@@ -45,6 +45,24 @@ owner: billing-team
 description: How usage-based billing works, from usage events to payouts.
 ```
 
+## Checks
+
+The build and the server check every article. A few problems are errors: they fail the build and stop the server
+from starting, naming the file.
+
+- Two files whose paths give the same id, such as `Page one.md` and `page-one.md`.
+- A file that is empty, not valid UTF-8 or larger than 1 MB.
+- A malformed `_collection.yaml`.
+
+Everything else is a warning, printed by the build and never failing it:
+
+- No heading, so the title comes from the first line.
+- A relative link to a missing article or heading. GitHub-style anchors such as `#sealed-classes--result-types` match.
+- Leftover HTML or Confluence macros such as `{info}` or `{code}`.
+- An image without alt text.
+- A possible secret. Documented placeholders containing `EXAMPLE` are fine.
+- Two headings that slug alike, such as `A - B` and `A B`. The later ones are addressed as `a-b-1`, `a-b-2`.
+
 ## Previewing locally
 
 Point the server at this folder to see changes without rebuilding: `ARTICLES_DIR=../articles ./gradlew :server:run`.

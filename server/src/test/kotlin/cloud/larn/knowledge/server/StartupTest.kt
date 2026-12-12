@@ -35,7 +35,7 @@ class StartupTest {
 
     @Test
     fun `loads the bundled articles with collections and commit dates`() {
-        val library = loadArticles(config().toServerConfig(), log)
+        val library = loadArticles(config().toServerConfig(), log).current()
 
         val root = Path.of(repoArticles).toFile()
         library.articles.size shouldBe root.walk().count { it.extension == "md" && it.parentFile != root }
@@ -49,7 +49,7 @@ class StartupTest {
     @Test
     fun `loads articles from a directory and serves the same rules`() {
         val bundled = loadKnowledgeBase(config().toServerConfig(), log)
-        val library = loadArticles(config(articlesDir = repoArticles).toServerConfig(), log)
+        val library = loadArticles(config(articlesDir = repoArticles).toServerConfig(), log).current()
 
         library.article(ArticleId("billing-domain/payments/cut-off-times")).shouldNotBeNull().lastChanged.shouldNotBeNull()
         loadKnowledgeBase(config(articlesDir = repoArticles).toServerConfig(), log).docs shouldBe bundled.docs
@@ -67,6 +67,33 @@ class StartupTest {
 
         generateSequence(thrown) { it.cause }.firstOrNull { it is InvalidArticlesException }
             .shouldBeInstanceOf<InvalidArticlesException>().errors.single().message shouldBe "Articles directory does not exist"
+    }
+
+    @Test
+    fun `article warnings are kept and never block startup or a rule change`() = testApplication {
+        val articles = loadArticles(config(articlesDir = fixture("articles-warnings")).toServerConfig(), log)
+        articles.current().articles.map { it.id.value } shouldContainExactly listOf("python/notes")
+        articles.warnings().map { "${it.path}:${it.line}" } shouldContainExactly
+            listOf("python/notes.md:1", "python/notes.md:3", "python/notes.md:3")
+
+        environment { config = config(fixture("valid"), articlesDir = fixture("articles-warnings")) }
+        application { module() }
+
+        client.get("/health") { header(HttpHeaders.Host, "localhost") }.status shouldBe HttpStatusCode.OK
+    }
+
+    @Test
+    fun `fails startup on a hard article error, naming the file`() {
+        val thrown = shouldThrowAny {
+            testApplication {
+                environment { config = config(articlesDir = fixture("articles-invalid")) }
+                application { module() }
+                startApplication()
+            }
+        }
+
+        generateSequence(thrown) { it.cause }.firstOrNull { it is InvalidArticlesException }
+            .shouldBeInstanceOf<InvalidArticlesException>().errors.single().toString() shouldBe "python/empty.md: File is empty"
     }
 
     @Test

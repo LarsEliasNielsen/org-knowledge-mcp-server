@@ -14,6 +14,9 @@ import cloud.larn.knowledge.infrastructure.parsing.titleFromName
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import com.charleskorn.kaml.YamlException
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
@@ -23,19 +26,23 @@ import kotlin.io.path.getLastModifiedTime
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
+import kotlin.io.path.readBytes
+import kotlin.text.Charsets.UTF_8
 import kotlin.streams.asSequence
 
-/** A file under the articles root: its relative path, when it last changed, and how to read it. */
-internal class ArticleFile(val path: String, val lastChanged: LocalDate?, val read: () -> String)
+/** A file under the articles root: its relative path, when it last changed, and how to read its bytes. */
+internal class ArticleFile(val path: String, val lastChanged: LocalDate?, val read: () -> ByteArray)
 
 /**
  * Which files under the articles root are loaded, and how. Every collection is a top-level folder; files directly in
  * the root (such as the authors' README), hidden files and anything that is not Markdown or a collection file are
  * skipped, so images and attachments are never served.
+ *
+ * A file that is not valid UTF-8, is empty or is larger than [MAX_BYTES] is an error, as is a malformed collection file.
  */
 object ArticleFiles {
     const val COLLECTION_FILE = "_collection.yaml"
+    const val MAX_BYTES = 1024 * 1024
 
     private val yaml = Yaml(configuration = YamlConfiguration(strictMode = true))
 
@@ -56,32 +63,59 @@ object ArticleFiles {
         val written = mutableMapOf<String, ArticleCollection>()
         val folders = mutableMapOf<String, String>()
         val errors = mutableListOf<KnowledgeError>()
+        val warnings = mutableListOf<KnowledgeError>()
 
         files.sortedBy { it.path }.forEach { file ->
             when {
-                isCollectionFile(file.path) -> collection(file, errors)?.let { (folder, collection) ->
-                    written[collection.name] = collection
-                    folders[collection.name] = folder
-                }
-                isArticle(file.path) -> when (val result = parser.parse(file.path, file.read())) {
-                    is ArticleParseResult.Success -> {
-                        articles += result.article.copy(lastChanged = file.lastChanged)
-                        folders.putIfAbsent(result.article.collection, file.path.substringBefore('/'))
+                isCollectionFile(file.path) -> text(file, errors, allowEmpty = true)?.let { text ->
+                    collection(file, text, errors)?.let { (folder, collection) ->
+                        written[collection.name] = collection
+                        folders[collection.name] = folder
                     }
-                    is ArticleParseResult.Failure -> errors += result.error
+                }
+                isArticle(file.path) -> text(file, errors, allowEmpty = false)?.let { text ->
+                    when (val result = parser.parse(file.path, text)) {
+                        is ArticleParseResult.Success -> {
+                            articles += result.article.copy(lastChanged = file.lastChanged)
+                            warnings += result.warnings
+                            folders.putIfAbsent(result.article.collection, file.path.substringBefore('/'))
+                        }
+                        is ArticleParseResult.Failure -> errors += result.error
+                    }
                 }
             }
         }
 
         val collections = folders.map { (name, folder) -> written[name] ?: ArticleCollection(name, titleFromName(folder)) }
-        return ArticleLoad(articles, collections.sortedBy { it.name }, errors)
+        return ArticleLoad(articles, collections.sortedBy { it.name }, errors, warnings)
     }
 
-    private fun collection(file: ArticleFile, errors: MutableList<KnowledgeError>): Pair<String, ArticleCollection>? {
+    /** The file decoded as strict UTF-8, or null after recording why it cannot be loaded. */
+    private fun text(file: ArticleFile, errors: MutableList<KnowledgeError>, allowEmpty: Boolean): String? {
+        val bytes = file.read()
+        fun fail(message: String): String? {
+            errors += KnowledgeError(file.path, null, message)
+            return null
+        }
+        if (bytes.size > MAX_BYTES) return fail("File is larger than 1 MB (${bytes.size} bytes): split it into smaller articles")
+        val text = try {
+            UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes))
+                .toString()
+        } catch (_: CharacterCodingException) {
+            return fail("File is not valid UTF-8: save it with UTF-8 encoding")
+        }
+        if (!allowEmpty && text.removePrefix("\uFEFF").isBlank()) return fail("File is empty")
+        return text
+    }
+
+    private fun collection(file: ArticleFile, text: String, errors: MutableList<KnowledgeError>): Pair<String, ArticleCollection>? {
         val folder = file.path.substringBefore('/')
         val name = Slug.of(folder).value
         val written = try {
-            yaml.decodeFromString(CollectionYaml.serializer(), file.read().ifBlank { "{}" })
+            yaml.decodeFromString(CollectionYaml.serializer(), text.ifBlank { "{}" })
         } catch (e: YamlException) {
             errors += KnowledgeError(file.path, e.line, "Collection file: ${e.message}")
             return null
@@ -114,7 +148,7 @@ class FileSystemArticleSource(
             parser,
             files.asSequence().map { file ->
                 val lastChanged = LocalDate.ofInstant(file.getLastModifiedTime().toInstant(), ZoneOffset.UTC)
-                ArticleFile(root.relativize(file).invariantSeparatorsPathString, lastChanged) { file.readText() }
+                ArticleFile(root.relativize(file).invariantSeparatorsPathString, lastChanged) { file.readBytes() }
             },
         )
     }
@@ -156,7 +190,7 @@ class ClasspathArticleSource(
                     errors += KnowledgeError(path, null, "Listed in $indexPath but missing from the classpath")
                     null
                 }
-                else -> ArticleFile(path, lastChanged) { resource.readText() }
+                else -> ArticleFile(path, lastChanged) { resource.readBytes() }
             }
         }
 

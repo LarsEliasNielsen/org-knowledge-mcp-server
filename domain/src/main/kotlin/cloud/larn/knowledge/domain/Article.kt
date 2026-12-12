@@ -53,6 +53,8 @@ data class Article(
     val markdown: String = "",
     /** When the file last changed: its last commit date, else when it was bundled or modified. */
     val lastChanged: LocalDate? = null,
+    /** Every link in the text outside code, as written, for link checking. */
+    val links: List<ArticleLink> = emptyList(),
 ) {
     val collection: String get() = id.collection
 
@@ -78,6 +80,9 @@ data class ArticleSection(
         const val WHOLE_FILE = 0
     }
 }
+
+/** A link in an article: its destination as written (`../payments/Cut-off%20times.md#cut-off`) and its 1-based line. */
+data class ArticleLink(val destination: String, val line: Int)
 
 /**
  * A top-level folder of articles. [name] is the folder name slugged, as in article ids. Metadata comes from the

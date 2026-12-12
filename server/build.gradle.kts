@@ -146,3 +146,8 @@ sourceSets.main {
     resources.srcDir(bundleKnowledge)
     resources.srcDir(bundleArticles)
 }
+
+// Show what tests write to stderr, so the build prints the article warnings from ArticleContentTest.
+tasks.test {
+    testLogging { events("failed", "standard_error") }
+}

@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.io.path.createDirectories
 import kotlin.io.path.setLastModifiedTime
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.Test
 
@@ -106,6 +107,35 @@ class ArticleSourcesTest {
 
         load.errors.single().path shouldBe "python/_collection.yaml"
         load.ids() shouldContainExactly listOf("python/a")
+    }
+
+    @Test
+    fun `invalid UTF-8, an empty file and a file over 1 MB are hard errors naming the file`() {
+        root.resolve("python").createDirectories()
+        root.resolve("python/latin1.md").writeBytes(byteArrayOf(0x23, 0x20, 0xC6.toByte(), 0x0A))
+        write("python/empty.md", "\uFEFF \n\n")
+        write("python/huge.md", "# Huge\n" + "x".repeat(ArticleFiles.MAX_BYTES))
+        write("python/ok.md")
+
+        val load = FileSystemArticleSource(root).load()
+
+        load.errors.map { it.path to it.message.substringBefore(" (") } shouldContainExactly listOf(
+            "python/empty.md" to "File is empty",
+            "python/huge.md" to "File is larger than 1 MB",
+            "python/latin1.md" to "File is not valid UTF-8: save it with UTF-8 encoding",
+        )
+        load.ids() shouldContainExactly listOf("python/ok")
+    }
+
+    @Test
+    fun `parser warnings are collected and never stop an article from loading`() {
+        write("python/notes.md", "Notes without a heading.")
+
+        val load = FileSystemArticleSource(root).load()
+
+        load.errors.shouldBeEmpty()
+        load.ids() shouldContainExactly listOf("python/notes")
+        load.warnings.single().path shouldBe "python/notes.md"
     }
 
     @Test
