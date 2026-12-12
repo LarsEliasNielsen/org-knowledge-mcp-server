@@ -1,0 +1,236 @@
+# Evaluation questions for article search, answered by the pilot articles under articles/.
+#
+# Each question names the article and section that answer it:
+#   article       article id: collection plus file path without .md, each segment slugged like a heading
+#   section       heading slug within that article; for an article without headings, the last segment of its id
+#   alternatives  other article ids (with section) that also answer the question; a hit on any counts
+#   type          term | how-to | acronym
+#   paraphrased   true when the question avoids the article's own wording (synonyms)
+#   rule          an active rule the article contradicts; the agent should follow the rule
+#
+# The search harness counts a question as answered when the article, or one of its
+# alternatives, ranks in the top 3.
+
+questions:
+  - id: q01
+    type: term
+    paraphrased: false
+    question: What is a settlement batch?
+    article: billing-domain/payments/settlement-and-payouts
+    section: settlement-batches
+    alternatives:
+      - article: billing-domain/billing-glossary
+        section: payments-and-settlement
+
+  - id: q02
+    type: term
+    paraphrased: true
+    question: When does the money from card payments actually reach our bank account?
+    article: billing-domain/payments/settlement-and-payouts
+    section: payouts
+
+  - id: q03
+    type: how-to
+    paraphrased: false
+    question: A payment was captured at 15:30 UTC on a Friday. Which settlement day does it belong to?
+    article: billing-domain/payments/cut-off-times
+    section: cut-off-times
+
+  - id: q04
+    type: term
+    paraphrased: false
+    question: What happens to usage that arrives after the billing period has closed?
+    article: billing-domain/usage-ingestion
+    section: late-usage
+
+  - id: q05
+    type: how-to
+    paraphrased: true
+    question: A customer's monthly bill was wrong after we sent it. How do we fix it?
+    article: billing-domain/invoicing-lifecycle
+    section: corrections
+
+  - id: q06
+    type: how-to
+    paraphrased: true
+    question: Our persistence tests start a new Postgres for every test class and are slow. What should we do instead?
+    article: testing/testcontainers-setup
+    section: a-shared-postgresql-container
+
+  - id: q07
+    type: term
+    paraphrased: true
+    question: Why can using one more API call make a customer's bill cheaper?
+    article: billing-domain/pricing-models
+    section: volume
+
+  - id: q08
+    type: how-to
+    paraphrased: false
+    question: What happens when a customer downgrades their plan in the middle of a billing period?
+    article: billing-domain/pricing-models
+    section: downgrade-mid-period
+
+  - id: q09
+    type: how-to
+    paraphrased: true
+    question: Can I just catch every exception in my Python script?
+    article: python/coding-guidelines---the-zen-of-python
+    section: errors-should-never-pass-silently
+
+  - id: q10
+    type: how-to
+    paraphrased: true
+    question: Should we retry charging a card that the bank reported as stolen?
+    article: billing-domain/payments/payment-failures-and-retries
+    section: failure-categories
+    alternatives:
+      - article: billing-domain/payments/payment-failures-and-retries
+        section: hard-declines
+
+  - id: q11
+    type: how-to
+    paraphrased: false
+    question: What does the usage API return when the same idempotency key is sent twice with the same payload?
+    article: billing-domain/usage-ingestion
+    section: same-key-same-payload
+
+  - id: q12
+    type: acronym
+    paraphrased: false
+    question: What does PSP stand for?
+    article: billing-domain/billing-glossary
+    section: payments-and-settlement
+
+  - id: q13
+    type: acronym
+    paraphrased: false
+    question: What is MRR?
+    article: billing-domain/billing-glossary
+    section: acronyms
+
+  - id: q14
+    type: acronym
+    paraphrased: false
+    question: What is the difference between an SLO and an SLA?
+    article: engineering-practices/glossary-of-engineering-acronyms
+    section: reliability
+
+  - id: q15
+    type: acronym
+    paraphrased: false
+    question: What does RPO mean?
+    article: engineering-practices/glossary-of-engineering-acronyms
+    section: reliability
+
+  - id: q16
+    type: acronym
+    paraphrased: false
+    question: What are the DORA metrics?
+    article: engineering-practices/glossary-of-engineering-acronyms
+    section: delivery-performance
+
+  - id: q17
+    type: acronym
+    paraphrased: false
+    question: What does ACL mean in domain-driven design?
+    article: kotlin-guidelines/domain-driven-design
+    section: glossary
+    alternatives:
+      - article: engineering-practices/glossary-of-engineering-acronyms
+        section: architecture-and-integration
+
+  - id: q18
+    type: acronym
+    paraphrased: true
+    question: What is 3DS, and why does a card payment sometimes need it?
+    article: billing-domain/billing-glossary
+    section: acronyms
+    alternatives:
+      - article: billing-domain/payments/payment-failures-and-retries
+        section: failure-categories
+
+  - id: q19
+    type: term
+    paraphrased: false
+    question: What is an aggregate root?
+    article: kotlin-guidelines/domain-driven-design
+    section: glossary
+
+  - id: q20
+    type: term
+    paraphrased: true
+    question: Why can the word "customer" mean different things to billing and to support?
+    article: kotlin-guidelines/domain-driven-design
+    section: bounded-contexts
+
+  - id: q21
+    type: how-to
+    paraphrased: false
+    question: How do I save an aggregate and publish its event atomically without a distributed transaction?
+    article: architecture/transactional-outbox
+    section: how-the-outbox-works
+
+  - id: q22
+    type: term
+    paraphrased: false
+    question: What is a read model?
+    article: architecture/cqrs-and-read-models
+    section: read-models
+
+  - id: q23
+    type: how-to
+    paraphrased: false
+    question: Which rounding mode should I use for money?
+    article: kotlin-guidelines/money-and-rounding
+    section: how-to-round
+
+  - id: q24
+    type: how-to
+    paraphrased: true
+    question: Dividing 100 euros between three parties loses a cent. How do I avoid that?
+    article: kotlin-guidelines/money-and-rounding
+    section: splitting-amounts
+
+  - id: q25
+    type: how-to
+    paraphrased: false
+    question: Can I use a data class for a JPA entity?
+    article: kotlin-guidelines/jpa-and-kotlin
+    section: never-use-data-class-for-entities
+
+  - id: q26
+    type: how-to
+    paraphrased: false
+    question: Should I inject coroutine dispatchers or use Dispatchers.IO directly?
+    article: kotlin-guidelines/coroutines-in-practice
+    section: dispatchers
+    rule: KT-COR-002
+
+  - id: q27
+    type: how-to
+    paraphrased: true
+    question: A test that uses the current time fails on the last day of the month. How do I fix it?
+    article: testing/flaky-tests
+    section: time
+
+  - id: q28
+    type: how-to
+    paraphrased: false
+    question: When should I write an architecture decision record?
+    article: architecture/architecture-decision-records
+    section: when-to-write-one
+
+  - id: q29
+    type: how-to
+    paraphrased: false
+    question: How do I announce that an API version is deprecated?
+    article: architecture/api-versioning-and-deprecation
+    section: announcing
+
+  - id: q30
+    type: how-to
+    paraphrased: true
+    question: Where do I keep the database password when I run the service on my laptop?
+    article: engineering-practices/secrets-handling
+    section: where-secrets-live
