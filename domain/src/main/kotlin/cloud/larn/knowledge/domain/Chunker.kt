@@ -22,6 +22,8 @@ data class Chunk(
     val collection: String?,
     /** Path relative to the articles or knowledge root. */
     val sourcePath: String,
+    /** Curated terms for the chunk; empty until topics and glossaries feed them. */
+    val terms: List<String> = emptyList(),
 )
 
 /**

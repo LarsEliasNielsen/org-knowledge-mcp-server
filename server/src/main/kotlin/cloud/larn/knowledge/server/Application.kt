@@ -1,9 +1,11 @@
 package cloud.larn.knowledge.server
 
 import cloud.larn.knowledge.application.ArticleRepository
+import cloud.larn.knowledge.application.BuildSearchIndex
 import cloud.larn.knowledge.application.KnowledgeRepository
 import cloud.larn.knowledge.application.Visibility
 import cloud.larn.knowledge.domain.ArticleLibrary
+import cloud.larn.knowledge.infrastructure.search.Bm25SearchEngine
 import cloud.larn.knowledge.infrastructure.source.InMemoryArticleRepository
 import cloud.larn.knowledge.infrastructure.source.InMemoryKnowledgeRepository
 import cloud.larn.knowledge.server.config.ServerConfig
@@ -25,8 +27,8 @@ fun Application.module() {
 }
 
 /**
- * Composition root. Tests call this directly with an explicit config and knowledge base. [articles] serves
- * get_article; it defaults to none.
+ * Composition root. Tests call this directly with an explicit config and knowledge base. [articles] defaults to none.
+ * Builds the search index over both, once, before serving.
  */
 fun Application.configureServer(
     config: ServerConfig,
@@ -34,7 +36,11 @@ fun Application.configureServer(
     knowledge: KnowledgeRepository,
     articles: ArticleRepository = InMemoryArticleRepository(ArticleLibrary.EMPTY),
 ) {
-    val tools = KnowledgeTools(knowledge, Visibility(includeDrafts = config.includeDrafts), articles)
+    val visibility = Visibility(includeDrafts = config.includeDrafts)
+    val started = System.nanoTime()
+    val search = BuildSearchIndex(Bm25SearchEngine(), visibility)(knowledge.current(), articles.current())
+    log.info("Indexed ${search.size} chunks for search in ${(System.nanoTime() - started) / 1_000_000} ms")
+    val tools = KnowledgeTools(knowledge, visibility, articles, search)
     routing {
         healthRoute(buildInfo)
     }

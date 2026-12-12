@@ -43,3 +43,10 @@ visible knowledge document, at H1 to H4 headings, with rule blocks left out. A c
 parent section when the result stays under 1,500 tokens; a chunk over 1,500 tokens splits at paragraph breaks, keeping
 code blocks whole. Tokens are approximated as four characters each. Every chunk keeps its heading path and the section
 `get_article` or `get_doc` returns for it: any heading for an article, the enclosing H2 for a knowledge document.
+
+The search-index port (`SearchEngine` builds a `SearchIndex`, which answers a `SearchQuery` with ranked `SearchHit`s)
+lives in `application`. `Bm25SearchEngine` in `infrastructure` implements it with a hand-written BM25F, no dependency:
+fields weighted title over headings over curated terms over body, English stop words dropped and plurals folded.
+`BuildSearchIndex` builds it once at startup, beside the knowledge base, from every article and the prose of every
+visible knowledge document: one index, one search entry point, while `get_guidelines` stays authoritative for rules.
+Lucene remains an option behind the same port; `SearchIndexContract` is the test suite any engine must pass.

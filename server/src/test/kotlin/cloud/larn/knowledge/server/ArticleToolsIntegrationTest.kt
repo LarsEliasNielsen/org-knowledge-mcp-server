@@ -67,6 +67,7 @@ class ArticleToolsIntegrationTest {
         client.callTool("list_docs", mapOf("kind" to "article")).structuredContent!!["articles"]!!.jsonArray.size shouldBe 41
         val info = client.callTool("server_info", emptyMap()).structuredContent!!
         info["articles"]!!.jsonPrimitive.content shouldBe "41"
+        info["chunks"]!!.jsonPrimitive.content.toInt() shouldBeGreaterThanOrEqual 41
         info["articleWarnings"]!!.jsonArray.map { it.jsonPrimitive.content } shouldBe buildWarnings
     }
 
