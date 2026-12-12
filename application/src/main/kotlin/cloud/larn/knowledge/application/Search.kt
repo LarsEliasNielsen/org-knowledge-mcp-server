@@ -4,6 +4,8 @@ import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.Chunk
 import cloud.larn.knowledge.domain.Chunker
 import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.TermDefinition
+import cloud.larn.knowledge.domain.TermExtractor
 
 /** A search: free text, optionally only the articles of one collection, at most [limit] hits. */
 data class SearchQuery(val text: String, val collection: String? = null, val limit: Int = DEFAULT_LIMIT) {
@@ -46,6 +48,25 @@ fun interface SearchEngine {
  * replace resolving the rules that apply to a project.
  */
 class BuildSearchIndex(private val engine: SearchEngine, private val visibility: Visibility = Visibility()) {
-    operator fun invoke(knowledgeBase: KnowledgeBase, articles: ArticleLibrary): SearchIndex =
-        engine.build(articles.articles.flatMap(Chunker::chunk) + knowledgeBase.docs.filter(visibility::isVisible).flatMap(Chunker::chunk))
+    /** [terms] feed the terms field of the chunk that holds each definition; by default, those written in the articles. */
+    operator fun invoke(
+        knowledgeBase: KnowledgeBase,
+        articles: ArticleLibrary,
+        terms: List<TermDefinition> = articles.articles.flatMap(TermExtractor::extract),
+    ): SearchIndex {
+        val articleChunks = articles.articles.flatMap(Chunker::chunk)
+        val termsByChunk = terms.filter { it.articleId != null }.groupBy({ chunkFor(it, articleChunks)?.id }, { it.names })
+        return engine.build(
+            articleChunks.map { chunk -> chunk.copy(terms = chunk.terms + termsByChunk[chunk.id].orEmpty().flatten().distinct()) } +
+                knowledgeBase.docs.filter(visibility::isVisible).flatMap(Chunker::chunk),
+        )
+    }
+
+    /** The chunk holding [term]: of its article, the one for its section, else the one mentioning it, else the first. */
+    private fun chunkFor(term: TermDefinition, chunks: List<Chunk>): Chunk? {
+        val own = chunks.filter { it.documentId == term.articleId?.value }
+        return own.firstOrNull { it.section == term.section }
+            ?: own.firstOrNull { it.text.contains(term.term, ignoreCase = true) }
+            ?: own.firstOrNull()
+    }
 }
