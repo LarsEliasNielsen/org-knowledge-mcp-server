@@ -23,10 +23,10 @@
 - JUnit 5 with kotlin.test and Kotest assertions (no Kotest runner).
 - Unit tests weigh most on `domain` (scope matching, resolver, precedence) and `infrastructure` (parsing, validation).
 - Integration tests run Ktor's `testApplication` with `kotlin-sdk-client` against the real `/mcp` endpoint and a
-  fixture knowledge base under `server/src/test/resources`.
-- A test loads the real `knowledge/` folder through `ValidateKnowledgeBase` and fails listing every error, so
-  `./gradlew build` and CI keep an invalid knowledge base from reaching deployment.
-  [knowledge-model.md](knowledge-model.md) lists the checks.
+  fixture rule base under `server/src/test/resources`.
+- A test loads the real `rules/` folder through `ValidateRuleBase` and fails listing every error, so
+  `./gradlew build` and CI keep an invalid rule base from reaching deployment.
+  [rules-model.md](rules-model.md) lists the checks.
 - A test loads the bundled `articles/` through `ValidateArticles`. It fails on a hard error and prints every warning
   to the build output without failing, so a bad article never blocks a rule change.
 - `SearchEvaluationTest` runs the evaluation questions in
@@ -34,7 +34,7 @@
   content. It prints each question as a hit or a miss, with what ranked instead, and fails when fewer than 90% find
   their article (or an alternative) in the top 3; `-PsearchHitRateTarget=0.95` changes the bar. It also fails when the
   index for a generated corpus of 1,000 articles takes 2 seconds or more to build.
-- A test resolves the `.knowledge.yaml` of `examples/sample-project` against `knowledge/` and fails on any warning, so
+- A test resolves the `.rules.yaml` of `examples/sample-project` against `rules/` and fails on any warning, so
   the sample stays in sync with the content.
 
 ## Cataloguing articles

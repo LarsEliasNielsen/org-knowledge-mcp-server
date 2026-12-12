@@ -2,7 +2,7 @@ package cloud.larn.knowledge.infrastructure.source
 
 import cloud.larn.knowledge.application.ArticleLoad
 import cloud.larn.knowledge.application.ArticleSource
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import cloud.larn.knowledge.domain.Article
 import cloud.larn.knowledge.domain.ArticleCollection
 import cloud.larn.knowledge.domain.ArticleId
@@ -13,7 +13,7 @@ import cloud.larn.knowledge.infrastructure.parsing.ArticleParseResult
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParser
 import cloud.larn.knowledge.infrastructure.parsing.ArticleSafeguards
 import cloud.larn.knowledge.infrastructure.parsing.CollectionYaml
-import cloud.larn.knowledge.infrastructure.parsing.KnowledgePath
+import cloud.larn.knowledge.infrastructure.parsing.RulePath
 import cloud.larn.knowledge.infrastructure.parsing.titleFromName
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
@@ -61,7 +61,7 @@ object ArticleFiles {
         return segments.size == 2 && !segments.first().startsWith(".") && segments.last() == COLLECTION_FILE
     }
 
-    private fun segments(relativePath: String) = KnowledgePath.normalize(relativePath).split('/')
+    private fun segments(relativePath: String) = RulePath.normalize(relativePath).split('/')
 
     internal fun loadAll(
         parser: ArticleParser,
@@ -71,9 +71,9 @@ object ArticleFiles {
         val articles = mutableListOf<Article>()
         val written = mutableMapOf<String, ArticleCollection>()
         val folders = mutableMapOf<String, String>()
-        val errors = mutableListOf<KnowledgeError>()
-        val warnings = mutableListOf<KnowledgeError>()
-        val catalogues = mutableMapOf<String, Pair<String, CollectionYaml>>()
+        val errors = mutableListOf<ContentError>()
+        val warnings = mutableListOf<ContentError>()
+        val collectionFiles = mutableMapOf<String, Pair<String, CollectionYaml>>()
 
         /** The text that passed the safeguards, or null when they found a hard error. */
         fun safe(file: ArticleFile, text: String, markdown: Boolean): String? {
@@ -89,7 +89,7 @@ object ArticleFiles {
                     collection(file, text, errors)?.let { (folder, collection, yaml) ->
                         written[collection.name] = collection
                         folders[collection.name] = folder
-                        catalogues[collection.name] = file.path to yaml
+                        collectionFiles[collection.name] = file.path to yaml
                     }
                 }
                 isArticle(file.path) -> text(file, errors, allowEmpty = false)?.let { safe(file, it, markdown = true) }?.let { text ->
@@ -107,16 +107,16 @@ object ArticleFiles {
 
         val collections = folders.map { (name, folder) ->
             val collection = written[name] ?: ArticleCollection(name, titleFromName(folder))
-            catalogues[name]?.let { (path, yaml) -> catalogue(collection, path, yaml, articles, warnings) } ?: collection
+            collectionFiles[name]?.let { (path, yaml) -> applyCuratedMetadata(collection, path, yaml, articles, warnings) } ?: collection
         }
         return ArticleLoad(articles, collections.sortedBy { it.name }, errors, warnings)
     }
 
     /** The file decoded as strict UTF-8, or null after recording why it cannot be loaded. */
-    private fun text(file: ArticleFile, errors: MutableList<KnowledgeError>, allowEmpty: Boolean): String? {
+    private fun text(file: ArticleFile, errors: MutableList<ContentError>, allowEmpty: Boolean): String? {
         val bytes = file.read()
         fun fail(message: String): String? {
-            errors += KnowledgeError(file.path, null, message)
+            errors += ContentError(file.path, null, message)
             return null
         }
         if (bytes.size > MAX_BYTES) return fail("File is larger than 1 MB (${bytes.size} bytes): split it into smaller articles")
@@ -133,18 +133,18 @@ object ArticleFiles {
         return text
     }
 
-    private fun collection(file: ArticleFile, text: String, errors: MutableList<KnowledgeError>): Triple<String, ArticleCollection, CollectionYaml>? {
+    private fun collection(file: ArticleFile, text: String, errors: MutableList<ContentError>): Triple<String, ArticleCollection, CollectionYaml>? {
         val folder = file.path.substringBefore('/')
         val name = Slug.of(folder).value
         val written = try {
             yaml.decodeFromString(CollectionYaml.serializer(), text.ifBlank { "{}" })
         } catch (e: YamlException) {
-            errors += KnowledgeError(file.path, e.line, "Collection file: ${e.message}")
+            errors += ContentError(file.path, e.line, "Collection file: ${e.message}")
             return null
         }
         val blank = written.glossary.withIndex().filter { (_, entry) -> entry.term.isBlank() || entry.definition.isBlank() }
         if (blank.isNotEmpty()) {
-            blank.forEach { (index, _) -> errors += KnowledgeError(file.path, null, "Collection file: glossary entry ${index + 1} needs a term and a definition") }
+            blank.forEach { (index, _) -> errors += ContentError(file.path, null, "Collection file: glossary entry ${index + 1} needs a term and a definition") }
             return null
         }
         val collection = ArticleCollection(
@@ -161,12 +161,12 @@ object ArticleFiles {
      * [articles]), glossary entries onto the collection. An entry naming an article or section that does not exist is
      * a warning, since a re-export can rename pages: the topics are dropped, a glossary entry is kept without the link.
      */
-    private fun catalogue(
+    private fun applyCuratedMetadata(
         collection: ArticleCollection,
         path: String,
         yaml: CollectionYaml,
         articles: MutableList<Article>,
-        warnings: MutableList<KnowledgeError>,
+        warnings: MutableList<ContentError>,
     ): ArticleCollection {
         fun find(key: String): Int? {
             val id = ArticleId.fromPath("${collection.name}/${key.trim().removeSuffix(".md")}.md")
@@ -176,7 +176,7 @@ object ArticleFiles {
         yaml.articles.forEach { (key, entry) ->
             val index = find(key)
             if (index == null) {
-                warnings += KnowledgeError(path, null, "Unknown article '$key' in articles: its topics and aliases are not used")
+                warnings += ContentError(path, null, "Unknown article '$key' in articles: its topics and aliases are not used")
             } else {
                 articles[index] = articles[index].copy(topics = clean(entry.topics), aliases = clean(entry.aliases))
             }
@@ -185,13 +185,13 @@ object ArticleFiles {
         val glossary = yaml.glossary.map { entry ->
             val article = entry.article?.let { key ->
                 find(key)?.let(articles::get).also {
-                    if (it == null) warnings += KnowledgeError(path, null, "Unknown article '$key' for glossary term '${entry.term}'")
+                    if (it == null) warnings += ContentError(path, null, "Unknown article '$key' for glossary term '${entry.term}'")
                 }
             }
             val section = entry.section?.let { wanted ->
                 article?.let { found ->
                     (found.section(Slug(wanted.trim())) ?: found.section(Slug.of(wanted)))?.slug.also {
-                        if (it == null) warnings += KnowledgeError(path, null, "Unknown section '$wanted' in ${found.id} for glossary term '${entry.term}'")
+                        if (it == null) warnings += ContentError(path, null, "Unknown section '$wanted' in ${found.id} for glossary term '${entry.term}'")
                     }
                 }
             }
@@ -223,7 +223,7 @@ class FileSystemArticleSource(
 ) : ArticleSource {
     override fun load(): ArticleLoad {
         if (!root.isDirectory()) {
-            return ArticleLoad(emptyList(), emptyList(), listOf(KnowledgeError(root.toString(), null, "Articles directory does not exist")))
+            return ArticleLoad(emptyList(), emptyList(), listOf(ContentError(root.toString(), null, "Articles directory does not exist")))
         }
         val files = Files.walk(root).use { paths ->
             paths.asSequence().filter { it.isRegularFile() }.toList()
@@ -251,13 +251,13 @@ class ClasspathArticleSource(
     override fun load(): ArticleLoad {
         val indexPath = "$root/$INDEX"
         val index = classLoader.getResource(indexPath)?.readText()
-            ?: return ArticleLoad(emptyList(), emptyList(), listOf(KnowledgeError(indexPath, null, "Article index not found on the classpath")))
+            ?: return ArticleLoad(emptyList(), emptyList(), listOf(ContentError(indexPath, null, "Article index not found on the classpath")))
 
-        val errors = mutableListOf<KnowledgeError>()
+        val errors = mutableListOf<ContentError>()
         val lines = index.lines().withIndex().filter { it.value.isNotBlank() }
         val built = lines.firstOrNull()?.value?.trim()?.removePrefix(BUILT_HEADER)?.let(::parseDate)
         if (built == null) {
-            errors += KnowledgeError(indexPath, 1, "Article index must start with '$BUILT_HEADER<YYYY-MM-DD>'")
+            errors += ContentError(indexPath, 1, "Article index must start with '$BUILT_HEADER<YYYY-MM-DD>'")
         }
 
         val files = lines.drop(1).mapNotNull { (lineIndex, line) ->
@@ -267,11 +267,11 @@ class ClasspathArticleSource(
             val resource = classLoader.getResource("$root/$path")
             when {
                 path.isEmpty() || (date != UNKNOWN_DATE && lastChanged == null) -> {
-                    errors += KnowledgeError(indexPath, lineIndex + 1, "Expected '<YYYY-MM-DD or ->\\t<path>', was '$line'")
+                    errors += ContentError(indexPath, lineIndex + 1, "Expected '<YYYY-MM-DD or ->\\t<path>', was '$line'")
                     null
                 }
                 resource == null -> {
-                    errors += KnowledgeError(path, null, "Listed in $indexPath but missing from the classpath")
+                    errors += ContentError(path, null, "Listed in $indexPath but missing from the classpath")
                     null
                 }
                 else -> ArticleFile(path, lastChanged) { resource.readBytes() }

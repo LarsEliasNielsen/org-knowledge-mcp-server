@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.server.mcp.tools
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import cloud.larn.knowledge.domain.Article
 import cloud.larn.knowledge.domain.ArticleCollection
 import cloud.larn.knowledge.domain.ArticleId
@@ -8,8 +8,8 @@ import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.DocId
 import cloud.larn.knowledge.domain.DocStatus
 import cloud.larn.knowledge.domain.Kind
-import cloud.larn.knowledge.domain.KnowledgeBase
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleBase
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Layer
 import cloud.larn.knowledge.domain.Rule
 import cloud.larn.knowledge.domain.RuleId
@@ -36,8 +36,8 @@ class ServerInfoToolTest {
     }
 
     @Test
-    fun `returns name, version and knowledge base size as text and structured content`() {
-        val doc = KnowledgeDoc(
+    fun `returns name, version and rule base size as text and structured content`() {
+        val doc = RuleDoc(
             id = DocId("org-a"),
             title = "A",
             kind = Kind.GUIDELINE,
@@ -50,7 +50,7 @@ class ServerInfoToolTest {
             sourcePath = "org/a.md",
         )
 
-        val result = ServerInfoTool.call(buildInfo, KnowledgeBase(listOf(doc)))
+        val result = ServerInfoTool.call(buildInfo, RuleBase(listOf(doc)))
 
         result.isError shouldBe null
         result.content shouldBe listOf(TextContent("knowledge-mcp-server abc123: 1 documents, 2 rules, 0 articles, 0 chunks"))
@@ -67,7 +67,7 @@ class ServerInfoToolTest {
 
     @Test
     fun `reports the article count and every article warning, wrapped as reference material`() {
-        val warning = KnowledgeError("python/notes.md", 1, "No heading: the title is taken from the first line")
+        val warning = ContentError("python/notes.md", 1, "No heading: the title is taken from the first line")
         val articles = InMemoryArticleRepository(
             ArticleLibrary(
                 listOf(Article(ArticleId("python/notes"), sourcePath = "python/notes.md")),
@@ -76,7 +76,7 @@ class ServerInfoToolTest {
             listOf(warning),
         )
 
-        val result = ServerInfoTool.call(buildInfo, KnowledgeBase.EMPTY, articles)
+        val result = ServerInfoTool.call(buildInfo, RuleBase.EMPTY, articles)
 
         result.structuredContent!!["articles"] shouldBe JsonPrimitive(1)
         result.structuredContent!!["articleWarnings"] shouldBe buildJsonArray { add(warning.toString()) }

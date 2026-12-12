@@ -4,7 +4,7 @@ import cloud.larn.knowledge.application.BuildSearchIndex
 import cloud.larn.knowledge.application.ListArticles
 import cloud.larn.knowledge.infrastructure.search.Bm25SearchEngine
 import cloud.larn.knowledge.server.McpTestSupport.bundledArticles
-import cloud.larn.knowledge.server.McpTestSupport.bundledKnowledgeBase
+import cloud.larn.knowledge.server.McpTestSupport.bundledRuleBase
 import cloud.larn.knowledge.server.McpTestSupport.text
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldContain
@@ -20,9 +20,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 
-/** search_docs on the pilot: the bundled articles and knowledge base. */
+/** search_docs on the pilot: the bundled articles and rule base. */
 class SearchDocsToolTest {
-    private val index = BuildSearchIndex(Bm25SearchEngine())(bundledKnowledgeBase, bundledArticles.current())
+    private val index = BuildSearchIndex(Bm25SearchEngine())(bundledRuleBase, bundledArticles.current())
     private val tool = SearchDocsTool(index, ListArticles(bundledArticles))
 
     private fun call(vararg pairs: Pair<String, Any>) = tool.call(
@@ -33,7 +33,7 @@ class SearchDocsToolTest {
 
     private fun CallToolResult.field(name: String, result: Int = 0) = results()[result][name]!!.jsonPrimitive.content
 
-    private val delimited = Regex("<(reference-material-[0-9a-f]{8}) source=\"(articles|knowledge)/[^\"]+\"( collection=\"[^\"]+\")?>\\n[\\s\\S]*?</\\1>")
+    private val delimited = Regex("<(reference-material-[0-9a-f]{8}) source=\"(articles|rules)/[^\"]+\"( collection=\"[^\"]+\")?>\\n[\\s\\S]*?</\\1>")
 
     @Test
     fun `finds the pilot article for a topic, with snippet, heading path, score and how to read it`() {

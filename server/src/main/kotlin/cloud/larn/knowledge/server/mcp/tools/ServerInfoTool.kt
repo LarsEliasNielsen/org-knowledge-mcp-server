@@ -1,7 +1,7 @@
 package cloud.larn.knowledge.server.mcp.tools
 
 import cloud.larn.knowledge.application.ArticleRepository
-import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.RuleBase
 import cloud.larn.knowledge.server.BuildInfo
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
@@ -13,7 +13,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * Returns the server name, the content version (git SHA) it was built from, the size of its knowledge base, how
+ * Returns the server name, the content version (git SHA) it was built from, the size of its rule base, how
  * many articles it serves with the warnings found when they were loaded (the same lines the build prints), and how
  * many chunks its search index holds.
  */
@@ -46,13 +46,13 @@ object ServerInfoTool {
 
     fun call(
         buildInfo: BuildInfo,
-        knowledgeBase: KnowledgeBase,
+        ruleBase: RuleBase,
         articles: ArticleRepository = ArticleRepository.EMPTY,
         chunks: Int = 0,
         referenceMaterial: ReferenceMaterial = ReferenceMaterial(),
     ): CallToolResult {
-        val documents = knowledgeBase.docs.size
-        val rules = knowledgeBase.docs.sumOf { it.rules.size }
+        val documents = ruleBase.docs.size
+        val rules = ruleBase.docs.sumOf { it.rules.size }
         val articleCount = articles.current().articles.size
         val warnings = articles.warnings().map { it.toString() }
         val summary = "${buildInfo.name} ${buildInfo.version}: $documents documents, $rules rules, $articleCount articles, $chunks chunks"

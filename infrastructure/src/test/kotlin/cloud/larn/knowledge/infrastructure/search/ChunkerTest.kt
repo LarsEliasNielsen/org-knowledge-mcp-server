@@ -4,7 +4,7 @@ import cloud.larn.knowledge.domain.Article
 import cloud.larn.knowledge.domain.Chunk
 import cloud.larn.knowledge.domain.ChunkSource
 import cloud.larn.knowledge.domain.Chunker
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Slug
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParseResult
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParser
@@ -22,7 +22,7 @@ class ChunkerTest {
     private fun article(content: String, path: String = "billing-domain/payments/settlement.md"): Article =
         (ArticleParser().parse(path, content) as ArticleParseResult.Success).article
 
-    private fun doc(body: String): KnowledgeDoc = (
+    private fun doc(body: String): RuleDoc = (
         MarkdownDocParser().parse(
             "languages/java/errors.md",
             "---\nid: java-errors\ntitle: Java errors\nkind: guideline\nowner: java-guild\nstatus: active\nsummary: Errors.\n---\n$body",
@@ -127,6 +127,6 @@ class ChunkerTest {
         )
         chunks.map { it.section?.value } shouldContainExactly listOf(null, "exceptions", "exceptions", "logging")
         chunks[2].text shouldNotContain "status: deprecated"
-        chunks.all { it.source == ChunkSource.DOCUMENT && it.collection == null && it.documentId == "java-errors" } shouldBe true
+        chunks.all { it.source == ChunkSource.RULE_DOCUMENT && it.collection == null && it.documentId == "java-errors" } shouldBe true
     }
 }

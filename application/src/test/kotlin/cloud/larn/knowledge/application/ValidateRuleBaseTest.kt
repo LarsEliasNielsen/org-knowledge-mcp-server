@@ -3,7 +3,7 @@ package cloud.larn.knowledge.application
 import cloud.larn.knowledge.domain.DocId
 import cloud.larn.knowledge.domain.DocStatus
 import cloud.larn.knowledge.domain.Kind
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Layer
 import cloud.larn.knowledge.domain.Rule
 import cloud.larn.knowledge.domain.RuleId
@@ -16,19 +16,19 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-class ValidateKnowledgeBaseTest {
-    private fun validate(docs: List<KnowledgeDoc>, parseErrors: List<KnowledgeError> = emptyList()) =
-        ValidateKnowledgeBase { SourceLoad(docs, parseErrors) }()
+class ValidateRuleBaseTest {
+    private fun validate(docs: List<RuleDoc>, parseErrors: List<ContentError> = emptyList()) =
+        ValidateRuleBase { SourceLoad(docs, parseErrors) }()
 
-    private fun errorsOf(vararg docs: KnowledgeDoc): List<KnowledgeError> =
+    private fun errorsOf(vararg docs: RuleDoc): List<ContentError> =
         validate(docs.toList()).shouldBeInstanceOf<ValidationResult.Invalid>().errors
 
-    private fun shouldBeValid(vararg docs: KnowledgeDoc) {
-        validate(docs.toList()).shouldBeInstanceOf<ValidationResult.Valid>().knowledgeBase.docs.size shouldBe docs.size
+    private fun shouldBeValid(vararg docs: RuleDoc) {
+        validate(docs.toList()).shouldBeInstanceOf<ValidationResult.Valid>().ruleBase.docs.size shouldBe docs.size
     }
 
     @Test
-    fun `a consistent knowledge base is valid`() {
+    fun `a consistent rule base is valid`() {
         shouldBeValid(
             doc("org-a", Layer.ORG, rules = listOf(rule("ORG-A-001")), related = listOf("java-b")),
             doc(
@@ -44,30 +44,30 @@ class ValidateKnowledgeBaseTest {
     }
 
     @Test
-    fun `an empty knowledge base is valid`() {
+    fun `an empty rule base is valid`() {
         shouldBeValid()
     }
 
     @Test
     fun `passes parse errors through, sorted by path and line`() {
         val errors = listOf(
-            KnowledgeError("org/b.md", 3, "late"),
-            KnowledgeError("org/a.md", 9, "second"),
-            KnowledgeError("org/a.md", null, "first"),
+            ContentError("org/b.md", 3, "late"),
+            ContentError("org/a.md", 9, "second"),
+            ContentError("org/a.md", null, "first"),
         )
 
         validate(emptyList(), errors).shouldBeInstanceOf<ValidationResult.Invalid>().errors shouldContainExactly listOf(
-            KnowledgeError("org/a.md", null, "first"),
-            KnowledgeError("org/a.md", 9, "second"),
-            KnowledgeError("org/b.md", 3, "late"),
+            ContentError("org/a.md", null, "first"),
+            ContentError("org/a.md", 9, "second"),
+            ContentError("org/b.md", 3, "late"),
         )
     }
 
     @Test
     fun `reports duplicate doc ids in every file`() {
         errorsOf(doc("org-a", Layer.ORG, path = "org/a.md"), doc("org-a", Layer.ORG, path = "org/b.md")) shouldContainExactly listOf(
-            KnowledgeError("org/a.md", null, "Duplicate doc id 'org-a' (also in org/b.md)"),
-            KnowledgeError("org/b.md", null, "Duplicate doc id 'org-a' (also in org/a.md)"),
+            ContentError("org/a.md", null, "Duplicate doc id 'org-a' (also in org/b.md)"),
+            ContentError("org/b.md", null, "Duplicate doc id 'org-a' (also in org/a.md)"),
         )
     }
 
@@ -77,9 +77,9 @@ class ValidateKnowledgeBaseTest {
             doc("org-a", Layer.ORG, path = "org/a.md", rules = listOf(rule("ORG-A-001", line = 5), rule("ORG-A-001", line = 9))),
             doc("org-b", Layer.ORG, path = "org/b.md", rules = listOf(rule("ORG-A-001", line = 2))),
         ) shouldContainExactly listOf(
-            KnowledgeError("org/a.md", 5, "Duplicate rule id ORG-A-001 (also at org/a.md:9, org/b.md:2)"),
-            KnowledgeError("org/a.md", 9, "Duplicate rule id ORG-A-001 (also at org/a.md:5, org/b.md:2)"),
-            KnowledgeError("org/b.md", 2, "Duplicate rule id ORG-A-001 (also at org/a.md:5, org/a.md:9)"),
+            ContentError("org/a.md", 5, "Duplicate rule id ORG-A-001 (also at org/a.md:9, org/b.md:2)"),
+            ContentError("org/a.md", 9, "Duplicate rule id ORG-A-001 (also at org/a.md:5, org/b.md:2)"),
+            ContentError("org/b.md", 2, "Duplicate rule id ORG-A-001 (also at org/a.md:5, org/a.md:9)"),
         )
     }
 
@@ -92,7 +92,7 @@ class ValidateKnowledgeBaseTest {
         )
 
         errorsOf(doc("org-a", Layer.ORG, path = "org/a.md", sections = sections)) shouldContainExactly listOf(
-            KnowledgeError("org/a.md", 8, "Duplicate section slug 'errors': heading 'Errors!' clashes with 'Errors' at line 3"),
+            ContentError("org/a.md", 8, "Duplicate section slug 'errors': heading 'Errors!' clashes with 'Errors' at line 3"),
         )
     }
 
@@ -105,7 +105,7 @@ class ValidateKnowledgeBaseTest {
     @Test
     fun `reports unknown related docs`() {
         errorsOf(doc("org-a", Layer.ORG, path = "org/a.md", related = listOf("missing-doc"))) shouldContainExactly listOf(
-            KnowledgeError("org/a.md", null, "Related doc 'missing-doc' does not exist"),
+            ContentError("org/a.md", null, "Related doc 'missing-doc' does not exist"),
         )
     }
 
@@ -114,7 +114,7 @@ class ValidateKnowledgeBaseTest {
         val deprecated = rule("ORG-A-001", status = RuleStatus.DEPRECATED, supersededBy = "ORG-A-099", line = 4)
 
         errorsOf(doc("org-a", Layer.ORG, path = "org/a.md", rules = listOf(deprecated))) shouldContainExactly listOf(
-            KnowledgeError("org/a.md", 4, "Rule ORG-A-001 is superseded by unknown rule ORG-A-099"),
+            ContentError("org/a.md", 4, "Rule ORG-A-001 is superseded by unknown rule ORG-A-099"),
         )
     }
 
@@ -123,7 +123,7 @@ class ValidateKnowledgeBaseTest {
         errorsOf(
             doc("team-a", Layer.TEAM, path = "teams/x/a.md", rules = listOf(rule("TEAM-A-001", overrides = listOf("JAVA-X-001"), line = 6))),
         ) shouldContainExactly listOf(
-            KnowledgeError("teams/x/a.md", 6, "Rule TEAM-A-001 overrides unknown rule JAVA-X-001"),
+            ContentError("teams/x/a.md", 6, "Rule TEAM-A-001 overrides unknown rule JAVA-X-001"),
         )
     }
 
@@ -133,8 +133,8 @@ class ValidateKnowledgeBaseTest {
             doc("org-a", Layer.ORG, path = "org/a.md", rules = listOf(rule("ORG-A-001", overrides = listOf("JAVA-B-001"), line = 3))),
             doc("java-b", Layer.LANGUAGE, path = "languages/java/b.md", rules = listOf(rule("JAVA-B-001"), rule("JAVA-B-002", overrides = listOf("JAVA-B-001"), line = 7))),
         ) shouldContainExactly listOf(
-            KnowledgeError("languages/java/b.md", 7, "Rule JAVA-B-002 (language layer) overrides JAVA-B-001 (language layer): overrides must target a lower layer"),
-            KnowledgeError("org/a.md", 3, "Rule ORG-A-001 (org layer) overrides JAVA-B-001 (language layer): overrides must target a lower layer"),
+            ContentError("languages/java/b.md", 7, "Rule JAVA-B-002 (language layer) overrides JAVA-B-001 (language layer): overrides must target a lower layer"),
+            ContentError("org/a.md", 3, "Rule ORG-A-001 (org layer) overrides JAVA-B-001 (language layer): overrides must target a lower layer"),
         )
     }
 
@@ -153,7 +153,7 @@ class ValidateKnowledgeBaseTest {
         rules: List<Rule> = emptyList(),
         sections: List<Section> = emptyList(),
         related: List<String> = emptyList(),
-    ) = KnowledgeDoc(
+    ) = RuleDoc(
         id = DocId(id),
         title = id,
         kind = Kind.GUIDELINE,

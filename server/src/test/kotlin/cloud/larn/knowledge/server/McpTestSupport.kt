@@ -4,15 +4,15 @@ import cloud.larn.knowledge.application.ArticleRepository
 import cloud.larn.knowledge.application.ArticleValidationResult
 import cloud.larn.knowledge.application.Glossary
 import cloud.larn.knowledge.application.ValidateArticles
-import cloud.larn.knowledge.application.ValidateKnowledgeBase
+import cloud.larn.knowledge.application.ValidateRuleBase
 import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.domain.ArticleLibrary
-import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.RuleBase
 import cloud.larn.knowledge.infrastructure.source.ClasspathArticleSource
-import cloud.larn.knowledge.infrastructure.source.ClasspathKnowledgeSource
-import cloud.larn.knowledge.infrastructure.source.FileSystemKnowledgeSource
+import cloud.larn.knowledge.infrastructure.source.ClasspathRuleSource
+import cloud.larn.knowledge.infrastructure.source.FileSystemRuleSource
 import cloud.larn.knowledge.infrastructure.source.InMemoryArticleRepository
-import cloud.larn.knowledge.infrastructure.source.InMemoryKnowledgeRepository
+import cloud.larn.knowledge.infrastructure.source.InMemoryRuleRepository
 import cloud.larn.knowledge.server.config.ServerConfig
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.sse.SSE
@@ -25,19 +25,19 @@ import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import java.nio.file.Path
 
-/** Shared setup for MCP integration tests against the fixture knowledge base in `fixtures/kb`. */
+/** Shared setup for MCP integration tests against the fixture rule base in `fixtures/kb`. */
 object McpTestSupport {
     val buildInfo = BuildInfo("knowledge-mcp-server", "abc123")
 
-    val fixtureKnowledgeBase: KnowledgeBase by lazy {
+    val fixtureRuleBase: RuleBase by lazy {
         val root = Path.of(checkNotNull(McpTestSupport::class.java.getResource("/fixtures/kb")).toURI())
-        when (val result = ValidateKnowledgeBase(FileSystemKnowledgeSource(root))()) {
-            is ValidationResult.Valid -> result.knowledgeBase
-            is ValidationResult.Invalid -> error("Fixture knowledge base is invalid:\n" + result.errors.joinToString("\n"))
+        when (val result = ValidateRuleBase(FileSystemRuleSource(root))()) {
+            is ValidationResult.Valid -> result.ruleBase
+            is ValidationResult.Invalid -> error("Fixture rule base is invalid:\n" + result.errors.joinToString("\n"))
         }
     }
 
-    /** Starts the server on the fixture knowledge base and runs [block] with a connected MCP client. */
+    /** Starts the server on the fixture rule base and runs [block] with a connected MCP client. */
     fun mcpTest(
         includeDrafts: Boolean = false,
         articles: ArticleRepository = InMemoryArticleRepository(ArticleLibrary.EMPTY),
@@ -47,7 +47,7 @@ object McpTestSupport {
             configureServer(
                 ServerConfig(allowedHosts = listOf("localhost"), includeDrafts = includeDrafts),
                 buildInfo,
-                InMemoryKnowledgeRepository(fixtureKnowledgeBase),
+                InMemoryRuleRepository(fixtureRuleBase),
                 articles,
             )
         }
@@ -72,11 +72,11 @@ object McpTestSupport {
         }
     }
 
-    /** The repo's knowledge/ as bundled into the server. */
-    val bundledKnowledgeBase: KnowledgeBase by lazy {
-        when (val result = ValidateKnowledgeBase(ClasspathKnowledgeSource())()) {
-            is ValidationResult.Valid -> result.knowledgeBase
-            is ValidationResult.Invalid -> error("Bundled knowledge base is invalid:\n" + result.errors.joinToString("\n"))
+    /** The repo's rules/ as bundled into the server. */
+    val bundledRuleBase: RuleBase by lazy {
+        when (val result = ValidateRuleBase(ClasspathRuleSource())()) {
+            is ValidationResult.Valid -> result.ruleBase
+            is ValidationResult.Invalid -> error("Bundled rule base is invalid:\n" + result.errors.joinToString("\n"))
         }
     }
 

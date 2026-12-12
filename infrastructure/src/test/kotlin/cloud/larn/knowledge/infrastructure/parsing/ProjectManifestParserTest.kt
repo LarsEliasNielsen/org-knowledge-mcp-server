@@ -12,10 +12,10 @@ import kotlin.test.Test
 
 class ProjectManifestParserTest {
     private fun success(content: String) =
-        ProjectManifestParser.parse(".knowledge.yaml", content).shouldBeInstanceOf<ManifestResult.Success>().context
+        ProjectManifestParser.parse(".rules.yaml", content).shouldBeInstanceOf<ManifestResult.Success>().context
 
     private fun errors(content: String) =
-        ProjectManifestParser.parse(".knowledge.yaml", content).shouldBeInstanceOf<ManifestResult.Failure>().errors.map { it.message }
+        ProjectManifestParser.parse(".rules.yaml", content).shouldBeInstanceOf<ManifestResult.Failure>().errors.map { it.message }
 
     @Test
     fun `parses a full manifest`() {
@@ -27,7 +27,7 @@ class ProjectManifestParserTest {
             overrides:
               - rule: JAVA-ERR-003
                 action: replace
-                doc: docs/knowledge/error-handling.md
+                doc: docs/rules/error-handling.md
                 reason: Legacy client
               - rule: ORG-REV-001
                 action: waive
@@ -37,7 +37,7 @@ class ProjectManifestParserTest {
             languages = listOf("java", "kotlin"),
             frameworks = listOf("spring-boot"),
             overrides = listOf(
-                ProjectOverride(RuleId("JAVA-ERR-003"), OverrideAction.REPLACE, "docs/knowledge/error-handling.md", "Legacy client"),
+                ProjectOverride(RuleId("JAVA-ERR-003"), OverrideAction.REPLACE, "docs/rules/error-handling.md", "Legacy client"),
                 ProjectOverride(RuleId("ORG-REV-001"), OverrideAction.WAIVE),
             ),
         )

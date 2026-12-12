@@ -1,6 +1,7 @@
-# Knowledge base
+# Rule base
 
-Shared organization knowledge served by the knowledge MCP server. This README is not served.
+Shared organization rules served by the knowledge MCP server. This README is not served. The
+[glossary](../docs/glossary.md) defines the terms used here.
 
 ## Layout
 
@@ -33,7 +34,7 @@ last-reviewed: 2026-11-01        # optional, YYYY-MM-DD
 ## Rules
 
 A rule is an H3 starting with its id: `### JAVA-ERR-003 Never swallow exceptions`. Ids are unique across the
-knowledge base and never reused. Optional metadata goes in a `rule` block directly under the heading:
+rule base and never reused. Optional metadata goes in a `rule` block directly under the heading:
 
 ````markdown
 ### JAVA-ERR-001 Wrap checked exceptions at module boundaries
@@ -52,4 +53,4 @@ superseded, set its `status: deprecated` so its rules stop applying.
 
 ## Checking your changes
 
-Run `./gradlew build`. The build fails and lists every problem if the knowledge base is invalid.
+Run `./gradlew build`. The build fails and lists every problem if the rule base is invalid.

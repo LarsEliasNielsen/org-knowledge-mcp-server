@@ -28,7 +28,7 @@ abstract class SearchIndexContract {
         collection: String? = "misc",
     ) = Chunk(
         id = "$id#0",
-        source = if (collection == null) ChunkSource.DOCUMENT else ChunkSource.ARTICLE,
+        source = if (collection == null) ChunkSource.RULE_DOCUMENT else ChunkSource.ARTICLE,
         documentId = id,
         title = title,
         headingPath = listOf(title) + headings,

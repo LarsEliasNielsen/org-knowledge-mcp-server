@@ -1,7 +1,8 @@
 # Articles
 
 Free-form documentation served by the knowledge MCP server as reference material: how things work and how people
-work. Articles never become rules; rules live in `knowledge/`. This README is not served.
+work. Articles never become rules; rules live in `rules/`. This README is not served. The
+[glossary](../docs/glossary.md) defines the terms used here.
 
 ## Layout
 

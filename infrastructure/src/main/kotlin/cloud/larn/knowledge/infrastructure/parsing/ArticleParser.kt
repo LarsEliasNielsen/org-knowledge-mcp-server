@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.infrastructure.parsing
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import cloud.larn.knowledge.domain.Article
 import cloud.larn.knowledge.domain.ArticleId
 import cloud.larn.knowledge.domain.ArticleLink
@@ -22,9 +22,9 @@ import org.commonmark.parser.Parser
 
 sealed interface ArticleParseResult {
     /** [warnings] point at things an author should fix; they never stop the article from loading. */
-    data class Success(val article: Article, val warnings: List<KnowledgeError> = emptyList()) : ArticleParseResult
+    data class Success(val article: Article, val warnings: List<ContentError> = emptyList()) : ArticleParseResult
 
-    data class Failure(val error: KnowledgeError) : ArticleParseResult
+    data class Failure(val error: ContentError) : ArticleParseResult
 }
 
 /**
@@ -38,7 +38,7 @@ class ArticleParser {
     private val markdown = Parser.builder().includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES).build()
 
     fun parse(relativePath: String, content: String): ArticleParseResult {
-        val path = KnowledgePath.normalize(relativePath)
+        val path = RulePath.normalize(relativePath)
         if (!path.endsWith(".md")) return failure(path, "Articles must have the .md extension")
         val id = ArticleId.fromPath(path)
             ?: return failure(path, "Articles must sit in a collection folder, as <collection>/<name>.md, with a name that has letters or digits")
@@ -46,9 +46,9 @@ class ArticleParser {
         // Drop the byte order mark (U+FEFF, "zero-width no-break space") that some editors write at the start of a UTF-8 file.
         val text = content.removePrefix("\uFEFF").replace("\r\n", "\n")
         val document = Document(text)
-        val warnings = mutableListOf<KnowledgeError>()
+        val warnings = mutableListOf<ContentError>()
         fun warn(line: Int?, message: String) {
-            warnings += KnowledgeError(path, line, message)
+            warnings += ContentError(path, line, message)
         }
 
         val title = document.title() ?: fileTitle(path)
@@ -66,7 +66,7 @@ class ArticleParser {
         return ArticleParseResult.Success(article, warnings.sortedBy { it.line ?: 0 })
     }
 
-    private fun failure(path: String, message: String) = ArticleParseResult.Failure(KnowledgeError(path, null, message))
+    private fun failure(path: String, message: String) = ArticleParseResult.Failure(ContentError(path, null, message))
 
     /** A derived title and the 0-based index of the last source line it came from, or -1 when not from the text. */
     private class Title(val text: String, val endIndex: Int, val fromFirstLine: Boolean = false)

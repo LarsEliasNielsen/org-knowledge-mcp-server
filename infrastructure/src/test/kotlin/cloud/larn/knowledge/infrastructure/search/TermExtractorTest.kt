@@ -6,7 +6,7 @@ import cloud.larn.knowledge.domain.Article
 import cloud.larn.knowledge.domain.ArticleCollection
 import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.Chunk
-import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.RuleBase
 import cloud.larn.knowledge.domain.Slug
 import cloud.larn.knowledge.domain.TermDefinition
 import cloud.larn.knowledge.domain.TermExtractor
@@ -130,7 +130,7 @@ class TermsInIndexTest {
         }
 
         BuildSearchIndex(capture)(
-            KnowledgeBase.EMPTY,
+            RuleBase.EMPTY,
             ArticleLibrary(listOf(article), listOf(ArticleCollection("engineering-practices", "Engineering"))),
         )
 

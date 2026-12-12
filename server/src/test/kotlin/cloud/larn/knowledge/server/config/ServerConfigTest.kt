@@ -15,15 +15,15 @@ class ServerConfigTest {
     }
 
     @Test
-    fun `reads knowledge dir, articles dir and include drafts`() {
+    fun `reads rules dir, articles dir and include drafts`() {
         MapApplicationConfig(
             "knowledge.allowedHosts" to "localhost",
-            "knowledge.dir" to "../knowledge",
+            "knowledge.rulesDir" to "../rules",
             "knowledge.articlesDir" to " ../articles ",
             "knowledge.includeDrafts" to "TRUE",
         ).toServerConfig() shouldBe ServerConfig(
             listOf("localhost"),
-            knowledgeDir = Path.of("../knowledge"),
+            rulesDir = Path.of("../rules"),
             articlesDir = Path.of("../articles"),
             includeDrafts = true,
         )
@@ -46,6 +46,6 @@ class ServerConfigTest {
     @Test
     fun `application yaml defaults to localhost hosts`() {
         ApplicationConfig("application.yaml").toServerConfig() shouldBe
-            ServerConfig(allowedHosts = listOf("localhost", "127.0.0.1", "[::1]"), knowledgeDir = null, includeDrafts = false)
+            ServerConfig(allowedHosts = listOf("localhost", "127.0.0.1", "[::1]"), rulesDir = null, includeDrafts = false)
     }
 }

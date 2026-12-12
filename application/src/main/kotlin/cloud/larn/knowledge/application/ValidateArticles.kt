@@ -7,11 +7,11 @@ import java.net.URLDecoder
 import kotlin.text.Charsets.UTF_8
 
 sealed interface ArticleValidationResult {
-    val warnings: List<KnowledgeError>
+    val warnings: List<ContentError>
 
-    data class Valid(val library: ArticleLibrary, override val warnings: List<KnowledgeError>) : ArticleValidationResult
+    data class Valid(val library: ArticleLibrary, override val warnings: List<ContentError>) : ArticleValidationResult
 
-    data class Invalid(val errors: List<KnowledgeError>, override val warnings: List<KnowledgeError>) : ArticleValidationResult
+    data class Invalid(val errors: List<ContentError>, override val warnings: List<ContentError>) : ArticleValidationResult
 }
 
 /**
@@ -32,21 +32,21 @@ class ValidateArticles(private val source: ArticleSource) {
         }
     }
 
-    private fun sorted(problems: List<KnowledgeError>) =
+    private fun sorted(problems: List<ContentError>) =
         problems.sortedWith(compareBy({ it.path }, { it.line ?: 0 }, { it.message }))
 
-    private fun duplicateIds(articles: List<Article>): List<KnowledgeError> =
+    private fun duplicateIds(articles: List<Article>): List<ContentError> =
         articles.groupBy { it.id }.filterValues { it.size > 1 }.flatMap { (id, duplicates) ->
             duplicates.map { article ->
                 val others = duplicates.filter { it !== article }.joinToString { it.sourcePath }
-                KnowledgeError(article.sourcePath, null, "Duplicate article id '$id' (also from $others): rename one of the files")
+                ContentError(article.sourcePath, null, "Duplicate article id '$id' (also from $others): rename one of the files")
             }
         }
 
-    private fun brokenLinks(articles: List<Article>): List<KnowledgeError> {
+    private fun brokenLinks(articles: List<Article>): List<ContentError> {
         val byPath = articles.associateBy { it.sourcePath }
         return articles.flatMap { article ->
-            article.links.mapNotNull { link -> brokenLink(article, link, byPath)?.let { KnowledgeError(article.sourcePath, link.line, it) } }
+            article.links.mapNotNull { link -> brokenLink(article, link, byPath)?.let { ContentError(article.sourcePath, link.line, it) } }
         }
     }
 

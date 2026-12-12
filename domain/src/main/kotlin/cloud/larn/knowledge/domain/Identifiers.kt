@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.domain
 
-/** Stable id of a knowledge document, kebab-case (`java-error-handling`, `adr-0012-idempotency-keys`). */
+/** Stable id of a rule document, kebab-case (`java-error-handling`, `adr-0012-idempotency-keys`). */
 @JvmInline
 value class DocId(val value: String) {
     init {

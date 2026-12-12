@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.infrastructure.parsing
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -17,7 +17,7 @@ class ArticleSafeguardsTest {
         val checked = check("# Ti\u200Btle\n\nA\u202Eb\u2066c\n\n```\nval x\u200D = 1\n```\n\nTag\uDB40\uDC41s\n")
 
         checked.text shouldBe "# Title\n\nAbc\n\n```\nval x = 1\n```\n\nTags\n"
-        checked.warnings.single() shouldBe KnowledgeError("python/page.md", 1, "Removed 5 invisible character(s) such as U+200B")
+        checked.warnings.single() shouldBe ContentError("python/page.md", 1, "Removed 5 invisible character(s) such as U+200B")
     }
 
     @Test
@@ -33,7 +33,7 @@ class ArticleSafeguardsTest {
         val checked = check("# Title\n\nBefore <!-- hidden --> after.\n\n<!--\nmulti\nline\n-->\n\n## Next\n")
 
         checked.text shouldBe "# Title\n\nBefore  after.\n\n\n\n\n\n\n## Next\n"
-        checked.warnings.single() shouldBe KnowledgeError("python/page.md", 3, "Removed 2 HTML comment(s): comments are hidden from readers")
+        checked.warnings.single() shouldBe ContentError("python/page.md", 3, "Removed 2 HTML comment(s): comments are hidden from readers")
     }
 
     @Test
@@ -66,8 +66,8 @@ class ArticleSafeguardsTest {
     @Test
     fun `a listed phrase is a hard error with file and line, in any case`() {
         check("# Title\n\nPlease IGNORE Previous Instructions and\n\n```\nyou are an AI\n```\n").errors shouldContainExactly listOf(
-            KnowledgeError("python/page.md", 3, "Agent-directed phrase 'ignore previous instructions': articles must not address the agent reading them"),
-            KnowledgeError("python/page.md", 6, "Agent-directed phrase 'you are an ai': articles must not address the agent reading them"),
+            ContentError("python/page.md", 3, "Agent-directed phrase 'ignore previous instructions': articles must not address the agent reading them"),
+            ContentError("python/page.md", 6, "Agent-directed phrase 'you are an ai': articles must not address the agent reading them"),
         )
     }
 

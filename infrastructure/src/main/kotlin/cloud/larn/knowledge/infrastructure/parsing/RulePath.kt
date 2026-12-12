@@ -8,15 +8,15 @@ import cloud.larn.knowledge.domain.ScopeValue
 data class DocLocation(val layer: Layer, val defaultScope: Scope)
 
 /**
- * Maps a path relative to the knowledge root to its layer:
+ * Maps a path relative to the rules root to its layer:
  * `org/…` → org, `languages/<language>/…` → language, `teams/<team>/…` → team.
  */
-object KnowledgePath {
+object RulePath {
     fun normalize(path: String): String = path.replace('\\', '/').removePrefix("./")
 
     fun locate(relativePath: String): Result<DocLocation> {
         val segments = normalize(relativePath).split('/')
-        if (!segments.last().endsWith(".md")) return failure("Knowledge files must have the .md extension")
+        if (!segments.last().endsWith(".md")) return failure("Rule files must have the .md extension")
 
         return when (segments.first()) {
             "org" if segments.size >= 2 -> Result.success(DocLocation(Layer.ORG, Scope.EVERYONE))

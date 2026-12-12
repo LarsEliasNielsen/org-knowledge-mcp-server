@@ -17,14 +17,14 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import kotlin.test.Test
 
-/** Runs the real [module] entry point against fixture knowledge directories. */
+/** Runs the real [module] entry point against fixture rules directories. */
 class StartupTest {
     private fun fixture(name: String): String =
         Path.of(checkNotNull(javaClass.getResource("/fixtures/$name")).toURI()).toString()
 
-    private fun config(knowledgeDir: String? = null, articlesDir: String? = null) =
+    private fun config(rulesDir: String? = null, articlesDir: String? = null) =
         MapApplicationConfig("knowledge.allowedHosts" to "localhost").apply {
-            knowledgeDir?.let { put("knowledge.dir", it) }
+            rulesDir?.let { put("knowledge.rulesDir", it) }
             articlesDir?.let { put("knowledge.articlesDir", it) }
         }
 
@@ -48,11 +48,11 @@ class StartupTest {
 
     @Test
     fun `loads articles from a directory and serves the same rules`() {
-        val bundled = loadKnowledgeBase(config().toServerConfig(), log)
+        val bundled = loadRuleBase(config().toServerConfig(), log)
         val library = loadArticles(config(articlesDir = repoArticles).toServerConfig(), log).current()
 
         library.article(ArticleId("billing-domain/payments/cut-off-times")).shouldNotBeNull().lastChanged.shouldNotBeNull()
-        loadKnowledgeBase(config(articlesDir = repoArticles).toServerConfig(), log).docs shouldBe bundled.docs
+        loadRuleBase(config(articlesDir = repoArticles).toServerConfig(), log).docs shouldBe bundled.docs
     }
 
     @Test
@@ -112,7 +112,7 @@ class StartupTest {
     }
 
     @Test
-    fun `starts from the bundled knowledge base`() = testApplication {
+    fun `starts from the bundled rule base`() = testApplication {
         environment { config = config() }
         application { module() }
 
@@ -120,7 +120,7 @@ class StartupTest {
     }
 
     @Test
-    fun `starts from a knowledge directory`() = testApplication {
+    fun `starts from a rules directory`() = testApplication {
         environment { config = config(fixture("valid")) }
         application { module() }
 
@@ -128,7 +128,7 @@ class StartupTest {
     }
 
     @Test
-    fun `fails startup on an invalid knowledge base and lists every error`() {
+    fun `fails startup on an invalid rule base and lists every error`() {
         val thrown = shouldThrowAny {
             testApplication {
                 environment { config = config(fixture("invalid")) }
@@ -137,8 +137,8 @@ class StartupTest {
             }
         }
 
-        val cause = generateSequence(thrown) { it.cause }.firstOrNull { it is InvalidKnowledgeBaseException }
-        cause.shouldBeInstanceOf<InvalidKnowledgeBaseException>().errors.map { "${it.path}: ${it.message}" } shouldContainExactly
+        val cause = generateSequence(thrown) { it.cause }.firstOrNull { it is InvalidRuleBaseException }
+        cause.shouldBeInstanceOf<InvalidRuleBaseException>().errors.map { "${it.path}: ${it.message}" } shouldContainExactly
             listOf(
                 "org/a.md: Duplicate doc id 'org-dup' (also in org/b.md)",
                 "org/a.md: Related doc 'missing-doc' does not exist",
