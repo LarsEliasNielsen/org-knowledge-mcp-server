@@ -2,8 +2,8 @@ package cloud.larn.knowledge.domain
 
 import java.time.LocalDate
 
-/** A Markdown knowledge document after parsing. Cross-document consistency is checked by validation, not here. */
-data class KnowledgeDoc(
+/** A Markdown rule document after parsing. Cross-document consistency is checked by validation, not here. */
+data class RuleDoc(
     val id: DocId,
     val title: String,
     val kind: Kind,
@@ -17,7 +17,7 @@ data class KnowledgeDoc(
     val lastReviewed: LocalDate? = null,
     val sections: List<Section> = emptyList(),
     val rules: List<Rule> = emptyList(),
-    /** Path relative to the knowledge root, for error messages and provenance. */
+    /** Path relative to the rules root, for error messages and provenance. */
     val sourcePath: String,
     /** The document body without front matter. */
     val markdown: String = "",

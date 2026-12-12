@@ -1,7 +1,7 @@
-# Knowledge model
+# Rules model
 
 How the server turns documents and a project context into the rules in effect. For writing documents (front matter
-fields, rule syntax), see [knowledge/README.md](../knowledge/README.md).
+fields, rule syntax), see [rules/README.md](../rules/README.md).
 
 ## Layers and scope
 
@@ -11,7 +11,7 @@ Layers run from general to specific, and a more specific layer wins:
 org  →  language  →  team  →  project
 ```
 
-The first three live in `knowledge/`. The folder sets a document's layer and default scope (`languages/java/` gives
+The first three live in `rules/`. The folder sets a document's layer and default scope (`languages/java/` gives
 `languages: [java]`). Front matter can narrow the scope, never widen it.
 
 A scope has three dimensions: `languages`, `teams` and `frameworks`. A document matches a project context when every
@@ -21,7 +21,7 @@ values.
 ## Rules
 
 A rule is an H3 whose heading starts with a rule id, such as `### JAVA-ERR-003 Never swallow exceptions`. Its body
-runs until the next H2 or H3. Ids are unique across the knowledge base and never reused.
+runs until the next H2 or H3. Ids are unique across the rule base and never reused.
 
 Rules are the unit `get_guidelines` serves, whatever the document kind. A binding constraint in an architecture doc or
 ADR is written as a rule and served like a coding guideline; the surrounding rationale stays prose, reachable through
@@ -43,7 +43,7 @@ runs of hyphens collapse into one (`## Retries & timeouts` becomes `retries-time
 
 ## Validation
 
-The build and the server's startup reject a knowledge base with any of:
+The build and the server's startup reject a rule base with any of:
 
 - A front matter schema violation, such as a missing field, an unknown key or a bad enum value.
 - Duplicate document ids, rule ids, or section slugs within a document.
@@ -57,18 +57,18 @@ The project layer lives in each project's own repo. The server can't read the de
 reads the project's manifest and passes it to `get_guidelines`:
 
 ```yaml
-# .knowledge.yaml
+# .rules.yaml
 team: payments
 languages: [java, kotlin]
 frameworks: [spring-boot]
 overrides:
   - rule: JAVA-ERR-003
     action: replace          # extend | replace | waive
-    doc: docs/knowledge/error-handling.md
+    doc: docs/rules/error-handling.md
     reason: Legacy SOAP client forces checked-exception wrapping
 ```
 
-Project docs live under `docs/knowledge/`. The work is split:
+Project docs live under `docs/rules/`. The work is split:
 
 - The server resolves the shared layers for the context and applies each project override by its action:
   - `waive` drops the rule.
@@ -90,7 +90,7 @@ first.
 ## Server instructions
 
 On connect, the server sends clients MCP instructions with the precedence rule and the call flow: read
-`.knowledge.yaml`, call `get_guidelines` with it, follow the project docs for extended or replaced rules, report
+`.rules.yaml`, call `get_guidelines` with it, follow the project docs for extended or replaced rules, report
 warnings, and use `list_docs` and `get_doc` for background.
 
 They also cover articles: call `define_term` for what a term or acronym means, `search_docs` before answering questions about domain terms, systems, processes or

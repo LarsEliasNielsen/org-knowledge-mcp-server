@@ -4,12 +4,12 @@ import cloud.larn.knowledge.application.BuildSearchIndex
 import cloud.larn.knowledge.application.SearchQuery
 import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.ArticleCollection
-import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.RuleBase
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParseResult
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParser
 import cloud.larn.knowledge.infrastructure.search.Bm25SearchEngine
 import cloud.larn.knowledge.server.McpTestSupport.bundledArticles
-import cloud.larn.knowledge.server.McpTestSupport.bundledKnowledgeBase
+import cloud.larn.knowledge.server.McpTestSupport.bundledRuleBase
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.longs.shouldBeLessThan
@@ -21,7 +21,7 @@ import kotlin.test.Test
 
 /**
  * Measures search against its targets: the evaluation questions in `article-questions.yaml`, answered through the
- * search-index port over the shipped articles and knowledge base, and the index build time on a large corpus.
+ * search-index port over the shipped articles and rule base, and the index build time on a large corpus.
  * Prints a report to the build output and fails below either threshold.
  */
 class SearchEvaluationTest {
@@ -32,7 +32,7 @@ class SearchEvaluationTest {
 
     @Test
     fun `the right article ranks in the top 3 for enough evaluation questions`() {
-        val index = BuildSearchIndex(Bm25SearchEngine())(bundledKnowledgeBase, bundledArticles.current())
+        val index = BuildSearchIndex(Bm25SearchEngine())(bundledRuleBase, bundledArticles.current())
         val questions = questions()
         questions shouldHaveSize 30
 
@@ -60,7 +60,7 @@ class SearchEvaluationTest {
         val library = syntheticLibrary(1_000)
 
         val started = System.nanoTime()
-        val index = BuildSearchIndex(Bm25SearchEngine())(KnowledgeBase.EMPTY, library)
+        val index = BuildSearchIndex(Bm25SearchEngine())(RuleBase.EMPTY, library)
         val millis = (System.nanoTime() - started) / 1_000_000
 
         System.err.println("Search index: ${index.size} chunks from ${library.articles.size} articles built in $millis ms (budget 2000 ms)")

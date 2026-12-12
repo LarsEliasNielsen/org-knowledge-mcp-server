@@ -31,7 +31,7 @@ class ProjectContextTest {
             ProjectContext(
                 overrides = listOf(
                     ProjectOverride(err003, OverrideAction.WAIVE),
-                    ProjectOverride(err003, OverrideAction.REPLACE, doc = "docs/knowledge/a.md"),
+                    ProjectOverride(err003, OverrideAction.REPLACE, doc = "docs/rules/a.md"),
                 ),
             )
         }

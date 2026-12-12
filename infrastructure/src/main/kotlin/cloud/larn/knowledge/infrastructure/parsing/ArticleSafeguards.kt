@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.infrastructure.parsing
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 
 /**
  * Build-time defences against article text that tries to instruct the agent reading it. Runs on every article and
@@ -23,17 +23,17 @@ class ArticleSafeguards(phrases: List<String>) {
     }
 
     /** The text to parse, plus the errors and warnings found on the way. */
-    class Checked(val text: String, val errors: List<KnowledgeError>, val warnings: List<KnowledgeError>)
+    class Checked(val text: String, val errors: List<ContentError>, val warnings: List<ContentError>)
 
     fun check(path: String, content: String, markdown: Boolean = true): Checked {
-        val warnings = mutableListOf<KnowledgeError>()
+        val warnings = mutableListOf<ContentError>()
 
         val invisible = INVISIBLE.findAll(content).toList()
         val visible = if (invisible.isEmpty()) content else content.replace(INVISIBLE, "")
         // A byte order mark at the very start is an encoding marker, not hidden content.
         val hidden = invisible.filterNot { it.range.first == 0 && it.value == "\uFEFF" }
         if (hidden.isNotEmpty()) {
-            warnings += KnowledgeError(
+            warnings += ContentError(
                 path,
                 lineAt(content, hidden.first().range.first),
                 "Removed ${hidden.size} invisible character(s) such as ${codePoint(hidden.first().value)}",
@@ -42,7 +42,7 @@ class ArticleSafeguards(phrases: List<String>) {
 
         val errors = patterns.flatMap { (phrase, pattern) ->
             pattern.findAll(visible).map {
-                KnowledgeError(path, lineAt(visible, it.range.first), "Agent-directed phrase '$phrase': articles must not address the agent reading them")
+                ContentError(path, lineAt(visible, it.range.first), "Agent-directed phrase '$phrase': articles must not address the agent reading them")
             }.toList()
         }.sortedBy { it.line }
 
@@ -53,7 +53,7 @@ class ArticleSafeguards(phrases: List<String>) {
     /** A run of consecutive lines that is either prose or one fenced code block, and the index of its first line. */
     private class Run(val start: Int, val code: Boolean, val lines: MutableList<String> = mutableListOf())
 
-    private fun stripComments(text: String, path: String, warnings: MutableList<KnowledgeError>): String {
+    private fun stripComments(text: String, path: String, warnings: MutableList<ContentError>): String {
         val runs = mutableListOf<Run>()
         var fence: String? = null
         text.split('\n').forEachIndexed { index, line ->
@@ -84,7 +84,7 @@ class ArticleSafeguards(phrases: List<String>) {
                 "\n".repeat(match.value.count { it == '\n' })
             }
         }
-        if (removed > 0) warnings += KnowledgeError(path, firstLine, "Removed $removed HTML comment(s): comments are hidden from readers")
+        if (removed > 0) warnings += ContentError(path, firstLine, "Removed $removed HTML comment(s): comments are hidden from readers")
         return result
     }
 

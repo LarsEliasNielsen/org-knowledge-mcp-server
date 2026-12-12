@@ -9,7 +9,7 @@ import cloud.larn.knowledge.application.ListDocs
 import cloud.larn.knowledge.domain.DocId
 import cloud.larn.knowledge.domain.DocStatus
 import cloud.larn.knowledge.domain.Kind
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleDoc
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
 import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
@@ -23,7 +23,7 @@ import kotlinx.serialization.json.putJsonArray
 private val READ_ONLY = ToolAnnotations(readOnlyHint = true, openWorldHint = false)
 
 /**
- * `list_docs(kind?, owner?, collection?)`: the catalogue of knowledge documents and articles, with summaries.
+ * `list_docs(kind?, owner?, collection?)`: the catalogue of rule documents and articles, with summaries.
  *
  * `kind: article` or a `collection` lists articles only; any other kind lists documents only; `owner` filters both,
  * matching an article by its collection's owner. Article titles and summaries are wrapped as [ReferenceMaterial].
@@ -35,8 +35,8 @@ class ListDocsTool(
 ) {
     val definition = Tool(
         name = NAME,
-        title = "List knowledge documents",
-        description = "Lists the organization's knowledge documents (guidelines, architecture docs, ADRs, library and " +
+        title = "List documents and articles",
+        description = "Lists the organization's rule documents (guidelines, architecture docs, ADRs, library and " +
             "service docs) with id, kind, layer, scope, owner and summary, followed by documentation articles with " +
             "id, title, collection and summary. Use get_doc to read a document and get_article to read an article.",
         inputSchema = ToolSchema(
@@ -82,11 +82,11 @@ class ListDocsTool(
         }
     }
 
-    private fun render(docs: List<KnowledgeDoc>, articles: List<ArticleEntry>): String {
-        if (docs.isEmpty() && articles.isEmpty()) return "No knowledge documents match."
+    private fun render(docs: List<RuleDoc>, articles: List<ArticleEntry>): String {
+        if (docs.isEmpty() && articles.isEmpty()) return "No documents match."
         val sections = mutableListOf<String>()
         if (docs.isNotEmpty()) {
-            sections += "Knowledge documents (${docs.size}):\n\n" + docs.joinToString("\n") { doc ->
+            sections += "Rule documents (${docs.size}):\n\n" + docs.joinToString("\n") { doc ->
                 val status = if (doc.status == DocStatus.ACTIVE) "" else ", ${lowercaseName(doc.status)}"
                 "- `${doc.id}` ${doc.title} (${lowercaseName(doc.kind)}, ${lowercaseName(doc.layer)} layer, " +
                     "scope: ${doc.scope.describe()}$status): ${doc.summary}"
@@ -126,8 +126,8 @@ class ListDocsTool(
 class GetDocTool(private val getDoc: GetDoc) {
     val definition = Tool(
         name = NAME,
-        title = "Get a knowledge document",
-        description = "Returns the Markdown of one knowledge document, or of one H2 section when `section` is given " +
+        title = "Get a rule document",
+        description = "Returns the Markdown of one rule document, or of one H2 section when `section` is given " +
             "(slug such as logging-and-context, or the heading text). Deprecated rules appear with their status.",
         inputSchema = ToolSchema(
             properties = buildJsonObject {
@@ -173,7 +173,7 @@ class GetDocTool(private val getDoc: GetDoc) {
     private fun unknownDoc(id: String) =
         toolError("unknown_doc", "Unknown document '$id'. Use list_docs to see the available documents.") { put("id", id) }
 
-    private fun docJson(doc: KnowledgeDoc, section: String?, markdown: String) = buildJsonObject {
+    private fun docJson(doc: RuleDoc, section: String?, markdown: String) = buildJsonObject {
         put("document", doc.summaryJson())
         put("related", jsonStrings(doc.related.map { it.value }))
         putJsonArray("sections") {

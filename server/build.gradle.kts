@@ -28,7 +28,7 @@ dependencies {
     testImplementation(libs.mcp.client)
 }
 
-// SampleProjectTest checks examples/sample-project against the bundled knowledge; rerun tests when it changes.
+// SampleProjectTest checks examples/sample-project against the bundled rules; rerun tests when it changes.
 tasks.test {
     val sampleProject = rootProject.layout.projectDirectory.dir("examples/sample-project")
     inputs.dir(sampleProject).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -74,16 +74,16 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
     }
 }
 
-// Bundles the repo's knowledge/ folder as classpath resources under knowledge/, plus knowledge/index.txt
+// Bundles the repo's rules/ folder as classpath resources under rules/, plus rules/index.txt
 // listing every file, since classpath directories can't be listed inside a JAR.
-val bundleKnowledge = tasks.register("bundleKnowledge") {
-    val sourceDir = rootProject.layout.projectDirectory.dir("knowledge")
-    val outputDir = layout.buildDirectory.dir("generated/knowledge")
+val bundleRules = tasks.register("bundleRules") {
+    val sourceDir = rootProject.layout.projectDirectory.dir("rules")
+    val outputDir = layout.buildDirectory.dir("generated/rules")
     inputs.dir(sourceDir).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(outputDir)
     doLast {
         val source = sourceDir.asFile
-        val target = outputDir.get().dir("knowledge").asFile
+        val target = outputDir.get().dir("rules").asFile
         target.deleteRecursively()
         val files = source.walkTopDown()
             .onEnter { it == source || !it.name.startsWith(".") }
@@ -148,7 +148,7 @@ val bundleArticles = tasks.register("bundleArticles") {
 
 sourceSets.main {
     resources.srcDir(generateBuildInfo)
-    resources.srcDir(bundleKnowledge)
+    resources.srcDir(bundleRules)
     resources.srcDir(bundleArticles)
 }
 

@@ -4,30 +4,30 @@ import cloud.larn.knowledge.application.GetArticle
 import cloud.larn.knowledge.application.GetArticleResult
 import cloud.larn.knowledge.application.GetDoc
 import cloud.larn.knowledge.application.GetDocResult
-import cloud.larn.knowledge.application.KnowledgeRepository
-import cloud.larn.knowledge.application.ValidateKnowledgeBase
+import cloud.larn.knowledge.application.RuleRepository
+import cloud.larn.knowledge.application.ValidateRuleBase
 import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.application.Visibility
 import cloud.larn.knowledge.domain.Chunk
 import cloud.larn.knowledge.domain.ChunkSource
 import cloud.larn.knowledge.domain.Chunker
 import cloud.larn.knowledge.domain.DocId
-import cloud.larn.knowledge.infrastructure.source.ClasspathKnowledgeSource
+import cloud.larn.knowledge.infrastructure.source.ClasspathRuleSource
 import cloud.larn.knowledge.server.McpTestSupport.bundledArticles
 import io.kotest.matchers.collections.shouldBeEmpty
 import kotlin.test.Test
 
-/** The chunker on the content as it ships: the bundled articles and the bundled knowledge base. */
+/** The chunker on the content as it ships: the bundled articles and the bundled rule base. */
 class ChunkContentTest {
-    private val knowledgeBase = (ValidateKnowledgeBase(ClasspathKnowledgeSource())() as ValidationResult.Valid).knowledgeBase
+    private val ruleBase = (ValidateRuleBase(ClasspathRuleSource())() as ValidationResult.Valid).ruleBase
     private val chunks: List<Chunk> =
         bundledArticles.current().articles.flatMap(Chunker::chunk) +
-            knowledgeBase.docs.filter(Visibility()::isVisible).flatMap(Chunker::chunk)
+            ruleBase.docs.filter(Visibility()::isVisible).flatMap(Chunker::chunk)
 
     @Test
     fun `every chunk is within the limits (top-level introductions may be smaller), has a heading path and maps to a section the tools return`() {
         val getArticle = GetArticle(bundledArticles)
-        val getDoc = GetDoc(KnowledgeRepository { knowledgeBase })
+        val getDoc = GetDoc(RuleRepository { ruleBase })
         val small = chunks.groupBy { it.documentId }.filterValues { it.size > 1 }.values.flatten()
             .filter { Chunker.tokens(it.text) < Chunker.MIN_TOKENS }
         System.err.println(

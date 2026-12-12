@@ -5,7 +5,7 @@ import cloud.larn.knowledge.application.Glossary
 import cloud.larn.knowledge.application.SearchQuery
 import cloud.larn.knowledge.domain.ArticleId
 import cloud.larn.knowledge.domain.ArticleLibrary
-import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.RuleBase
 import cloud.larn.knowledge.domain.Slug
 import cloud.larn.knowledge.domain.TermOrigin
 import cloud.larn.knowledge.infrastructure.search.Bm25SearchEngine
@@ -83,7 +83,7 @@ class CuratedCatalogueTest {
         billing(curated)
         val load = FileSystemArticleSource(root).load()
         val library = ArticleLibrary(load.articles, load.collections)
-        val index = BuildSearchIndex(Bm25SearchEngine())(KnowledgeBase.EMPTY, library)
+        val index = BuildSearchIndex(Bm25SearchEngine())(RuleBase.EMPTY, library)
 
         index.search(SearchQuery("closing time")).first().chunk.documentId shouldBe "billing/payments/cut-off-times"
         index.search(SearchQuery("settlement window")).first().chunk.documentId shouldBe "billing/payments/cut-off-times"

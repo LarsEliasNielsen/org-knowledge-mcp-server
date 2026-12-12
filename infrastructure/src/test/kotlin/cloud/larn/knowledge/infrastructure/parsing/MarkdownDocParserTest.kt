@@ -1,10 +1,10 @@
 package cloud.larn.knowledge.infrastructure.parsing
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import cloud.larn.knowledge.domain.DocId
 import cloud.larn.knowledge.domain.DocStatus
 import cloud.larn.knowledge.domain.Kind
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Layer
 import cloud.larn.knowledge.domain.RuleId
 import cloud.larn.knowledge.domain.RuleStatus
@@ -26,10 +26,10 @@ class MarkdownDocParserTest {
     private fun fixture(path: String): String =
         checkNotNull(javaClass.getResource("/parsing/$path")) { "Missing fixture $path" }.readText()
 
-    private fun parseFixture(path: String): KnowledgeDoc =
+    private fun parseFixture(path: String): RuleDoc =
         parser.parse(path, fixture(path)).shouldBeInstanceOf<ParseResult.Success>().doc
 
-    private fun errorsOf(path: String, content: String): List<KnowledgeError> =
+    private fun errorsOf(path: String, content: String): List<ContentError> =
         parser.parse(path, content).shouldBeInstanceOf<ParseResult.Failure>().errors
 
     private fun doc(frontMatter: String = VALID_FRONT_MATTER, body: String = "") = "---\n$frontMatter\n---\n$body"
@@ -168,10 +168,10 @@ class MarkdownDocParserTest {
         """.trimIndent()
 
         errorsOf("org/a.md", doc(body = body)) shouldContainExactly listOf(
-            KnowledgeError("org/a.md", 11, "Rule ORG-REV-002: invalid status 'retired': expected one of active, deprecated"),
-            KnowledgeError("org/a.md", 15, "Rule ORG-REV-003: invalid superseded-by 'nope'"),
-            KnowledgeError("org/a.md", 15, "Rule ORG-REV-003: invalid overrides entry 'also-bad'"),
-            KnowledgeError("org/a.md", 20, "Rule ORG-REV-004 sets superseded-by but is not deprecated"),
+            ContentError("org/a.md", 11, "Rule ORG-REV-002: invalid status 'retired': expected one of active, deprecated"),
+            ContentError("org/a.md", 15, "Rule ORG-REV-003: invalid superseded-by 'nope'"),
+            ContentError("org/a.md", 15, "Rule ORG-REV-003: invalid overrides entry 'also-bad'"),
+            ContentError("org/a.md", 20, "Rule ORG-REV-004 sets superseded-by but is not deprecated"),
         )
     }
 
@@ -190,7 +190,7 @@ class MarkdownDocParserTest {
         val body = "## Section\n\n```rule\nstatus: active\n```\n"
 
         errorsOf("org/a.md", doc(body = body)) shouldContainExactly listOf(
-            KnowledgeError("org/a.md", 12, "A rule block must directly follow a rule heading (### <RULE-ID> <title>)"),
+            ContentError("org/a.md", 12, "A rule block must directly follow a rule heading (### <RULE-ID> <title>)"),
         )
     }
 
@@ -230,7 +230,7 @@ class MarkdownDocParserTest {
     @Test
     fun `reports missing front matter`() {
         errorsOf("org/a.md", "# No front matter\n") shouldContainExactly listOf(
-            KnowledgeError("org/a.md", 1, "Missing front matter: the file must start with a '---' line and close it with another '---' line"),
+            ContentError("org/a.md", 1, "Missing front matter: the file must start with a '---' line and close it with another '---' line"),
         )
         errorsOf("org/a.md", "---\nid: a\n") shouldHaveSize 1
     }
@@ -272,12 +272,12 @@ class MarkdownDocParserTest {
         """.trimIndent()
 
         errorsOf("org/a.md", doc(frontMatter)) shouldContainExactly listOf(
-            KnowledgeError("org/a.md", 2, "Invalid id 'Not_Kebab': expected lowercase kebab-case"),
-            KnowledgeError("org/a.md", 3, "'title' must not be blank"),
-            KnowledgeError("org/a.md", 4, "Invalid kind 'howto': expected one of guideline, architecture, adr, library, service"),
-            KnowledgeError("org/a.md", 6, "Invalid status 'retired': expected one of draft, active, deprecated"),
-            KnowledgeError("org/a.md", 8, "Invalid related doc id 'Bad'"),
-            KnowledgeError("org/a.md", 9, "Invalid last-reviewed date '2026-13-01': expected YYYY-MM-DD"),
+            ContentError("org/a.md", 2, "Invalid id 'Not_Kebab': expected lowercase kebab-case"),
+            ContentError("org/a.md", 3, "'title' must not be blank"),
+            ContentError("org/a.md", 4, "Invalid kind 'howto': expected one of guideline, architecture, adr, library, service"),
+            ContentError("org/a.md", 6, "Invalid status 'retired': expected one of draft, active, deprecated"),
+            ContentError("org/a.md", 8, "Invalid related doc id 'Bad'"),
+            ContentError("org/a.md", 9, "Invalid last-reviewed date '2026-13-01': expected YYYY-MM-DD"),
         )
     }
 
@@ -286,7 +286,7 @@ class MarkdownDocParserTest {
         val errors = errorsOf("languages/java/a.md", doc("$VALID_FRONT_MATTER\nscope: { languages: [java, go] }"))
 
         errors shouldContainExactly listOf(
-            KnowledgeError("languages/java/a.md", 9, "scope.languages widens the folder scope: go not in java"),
+            ContentError("languages/java/a.md", 9, "scope.languages widens the folder scope: go not in java"),
         )
     }
 
@@ -313,7 +313,7 @@ class MarkdownDocParserTest {
     fun `reports invalid layer folder names and non-markdown files`() {
         errorsOf("languages/Java/a.md", doc()).single().message shouldBe
             "Folder 'Java' is not a valid language name: expected a lowercase identifier"
-        errorsOf("org/a.txt", doc()).single().message shouldBe "Knowledge files must have the .md extension"
+        errorsOf("org/a.txt", doc()).single().message shouldBe "Rule files must have the .md extension"
     }
 
     @Test

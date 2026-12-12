@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.server.mcp.tools
 
-import cloud.larn.knowledge.application.KnowledgeRepository
+import cloud.larn.knowledge.application.RuleRepository
 import cloud.larn.knowledge.application.ListArticles
 import cloud.larn.knowledge.application.ListDocs
 import cloud.larn.knowledge.domain.Article
@@ -28,7 +28,7 @@ import kotlin.test.Test
 
 /** list_docs with articles: the `article` kind, the `collection` filter and how they combine with the existing ones. */
 class ArticleCatalogueTest {
-    private val knowledge = KnowledgeRepository { McpTestSupport.fixtureKnowledgeBase }
+    private val rules = RuleRepository { McpTestSupport.fixtureRuleBase }
     private val allDocs = listOf("adr-0001-events", "org-review", "java-errors", "kotlin-coroutines", "pay-errors")
 
     private fun article(id: String, title: String?, summary: String?) =
@@ -47,7 +47,7 @@ class ArticleCatalogueTest {
             ),
         ),
     )
-    private val tool = ListDocsTool(ListDocs(knowledge), ListArticles(articles))
+    private val tool = ListDocsTool(ListDocs(rules), ListArticles(articles))
 
     private fun call(vararg pairs: Pair<String, String>) = tool.call(JsonObject(pairs.associate { (k, v) -> k to JsonPrimitive(v) }))
 
@@ -60,7 +60,7 @@ class ArticleCatalogueTest {
         result.ids("documents") shouldContainExactly allDocs
         result.ids("articles") shouldContainExactly
             listOf("billing-domain/billing-glossary", "billing-domain/payments/cut-off-times", "python/zen")
-        result.text shouldStartWith "Knowledge documents (5):"
+        result.text shouldStartWith "Rule documents (5):"
         val articlesText = result.text.substringAfter("Articles (3):\n\n")
         articlesText shouldStartWith "<reference-material-"
         articlesText shouldContain "source=\"articles\">\n${ReferenceMaterial.NOTICE}\n\n"
@@ -104,9 +104,9 @@ class ArticleCatalogueTest {
         call("collection" to "billing-domain").ids("documents").shouldBeEmpty()
         call("collection" to "Billing Domain").ids("articles") shouldContainExactly billing
         call("collection" to "billing-domain", "kind" to "article").ids("articles") shouldContainExactly billing
-        call("collection" to "billing-domain", "kind" to "guideline").text shouldBe "No knowledge documents match."
+        call("collection" to "billing-domain", "kind" to "guideline").text shouldBe "No documents match."
         call("collection" to "billing-domain", "owner" to "payments-team").ids("articles") shouldContainExactly billing
-        call("collection" to "python", "owner" to "payments-team").text shouldBe "No knowledge documents match."
+        call("collection" to "python", "owner" to "payments-team").text shouldBe "No documents match."
     }
 
     @Test
@@ -129,7 +129,7 @@ class ArticleCatalogueTest {
 
     @Test
     fun `without articles the listing is the one from before`() {
-        val result = ListDocsTool(ListDocs(knowledge)).call(null)
+        val result = ListDocsTool(ListDocs(rules)).call(null)
 
         result.ids("documents") shouldContainExactly allDocs
         result.ids("articles").shouldBeEmpty()

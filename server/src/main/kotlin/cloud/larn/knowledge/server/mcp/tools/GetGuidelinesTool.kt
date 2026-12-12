@@ -26,14 +26,14 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * `get_guidelines(team?, languages[], frameworks[], overrides[])`: the shared rules in effect for a project,
- * taking the contents of its `.knowledge.yaml`.
+ * taking the contents of its `.rules.yaml`.
  */
 class GetGuidelinesTool(private val getGuidelines: GetGuidelines) {
     val definition = Tool(
         name = NAME,
         title = "Get the guidelines for a project",
         description = "Returns the organization's rules in effect for a project: org-wide rules, then rules for each " +
-            "language, then team rules; a more specific layer wins. Pass the contents of the project's .knowledge.yaml " +
+            "language, then team rules; a more specific layer wins. Pass the contents of the project's .rules.yaml " +
             "(team, languages, frameworks, overrides). Rules the project extends or replaces point to a project doc, " +
             "which takes precedence: read it from the project repo and apply it. Warnings flag overrides that do not apply.",
         inputSchema = ToolSchema(
@@ -43,7 +43,7 @@ class GetGuidelinesTool(private val getGuidelines: GetGuidelines) {
                 put("frameworks", stringArrayProperty("Frameworks the project uses, e.g. [spring-boot]."))
                 putJsonObject("overrides") {
                     put("type", "array")
-                    put("description", "The project's overrides of shared rules, from .knowledge.yaml.")
+                    put("description", "The project's overrides of shared rules, from .rules.yaml.")
                     putJsonObject("items") {
                         put("type", "object")
                         putJsonObject("properties") {
@@ -247,7 +247,7 @@ object GuidelinesMarkdown {
     fun message(warning: GuidelineWarning): String {
         val subject = "Override of ${warning.rule}"
         return when (warning) {
-            is GuidelineWarning.UnknownRule -> "$subject: no such rule exists. Check the rule id in .knowledge.yaml."
+            is GuidelineWarning.UnknownRule -> "$subject: no such rule exists. Check the rule id in .rules.yaml."
             is GuidelineWarning.DeprecatedRule -> deprecationMessage(subject, warning)
             is GuidelineWarning.RuleNotInEffect -> when (val reason = warning.reason) {
                 NotInEffectReason.OutOfScope ->

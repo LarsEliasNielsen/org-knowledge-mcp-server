@@ -3,7 +3,7 @@ package cloud.larn.knowledge.application
 import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.Chunk
 import cloud.larn.knowledge.domain.Chunker
-import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.RuleBase
 import cloud.larn.knowledge.domain.TermDefinition
 
 /** A search: free text, optionally only the articles of one collection, at most [limit] hits. */
@@ -38,8 +38,8 @@ fun interface SearchEngine {
 }
 
 /**
- * Builds the search index at startup, beside the knowledge base, from every article and the prose of every visible
- * knowledge document.
+ * Builds the search index at startup, beside the rule base, from every article and the prose of every visible
+ * rule document.
  *
  * One index, one search entry point: front-matter prose is indexed together with articles, so an agent finds
  * background through a single `search_docs` call whatever kind of document holds it. Search hits are reference
@@ -52,7 +52,7 @@ class BuildSearchIndex(private val engine: SearchEngine, private val visibility:
      * that holds its definition. By default, the definitions are the articles' own plus the curated glossaries.
      */
     operator fun invoke(
-        knowledgeBase: KnowledgeBase,
+        ruleBase: RuleBase,
         articles: ArticleLibrary,
         terms: List<TermDefinition> = Glossary.of(articles).definitions,
     ): SearchIndex {
@@ -62,7 +62,7 @@ class BuildSearchIndex(private val engine: SearchEngine, private val visibility:
         val termsByChunk = terms.filter { it.articleId != null }.groupBy({ chunkFor(it, articleChunks)?.id }, { it.names })
         return engine.build(
             articleChunks.map { chunk -> chunk.copy(terms = chunk.terms + termsByChunk[chunk.id].orEmpty().flatten().distinct()) } +
-                knowledgeBase.docs.filter(visibility::isVisible).flatMap(Chunker::chunk),
+                ruleBase.docs.filter(visibility::isVisible).flatMap(Chunker::chunk),
         )
     }
 

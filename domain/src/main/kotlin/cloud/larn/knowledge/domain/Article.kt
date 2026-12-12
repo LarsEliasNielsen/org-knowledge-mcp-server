@@ -101,7 +101,7 @@ data class ArticleCollection(
     val glossary: List<TermDefinition> = emptyList(),
 )
 
-/** Every loaded article and the collections they belong to. Separate from the [KnowledgeBase]: articles never produce rules. */
+/** Every loaded article and the collections they belong to. Separate from the [RuleBase]: articles never produce rules. */
 data class ArticleLibrary(val articles: List<Article>, val collections: List<ArticleCollection>) {
     private val byId = articles.associateBy { it.id }
     private val byName = collections.associateBy { it.name }

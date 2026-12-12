@@ -23,7 +23,7 @@ class ValidateArticlesTest {
 
     private val collections = listOf(ArticleCollection("kotlin-guidelines", "Kotlin"), ArticleCollection("python", "Python"))
 
-    private fun validate(vararg articles: Article, errors: List<KnowledgeError> = emptyList(), warnings: List<KnowledgeError> = emptyList()) =
+    private fun validate(vararg articles: Article, errors: List<ContentError> = emptyList(), warnings: List<ContentError> = emptyList()) =
         ValidateArticles { ArticleLoad(articles.toList(), collections, errors, warnings) }()
 
     private val sealedClasses = article("kotlin-guidelines/Sealed classes.md", "sealed-classes-result-types", "usage")
@@ -45,15 +45,15 @@ class ValidateArticlesTest {
         val result = validate(article("python/Page one.md"), article("python/page-one.md"))
 
         result.shouldBeInstanceOf<ArticleValidationResult.Invalid>().errors shouldContainExactly listOf(
-            KnowledgeError("python/Page one.md", null, "Duplicate article id 'python/page-one' (also from python/page-one.md): rename one of the files"),
-            KnowledgeError("python/page-one.md", null, "Duplicate article id 'python/page-one' (also from python/Page one.md): rename one of the files"),
+            ContentError("python/Page one.md", null, "Duplicate article id 'python/page-one' (also from python/page-one.md): rename one of the files"),
+            ContentError("python/page-one.md", null, "Duplicate article id 'python/page-one' (also from python/Page one.md): rename one of the files"),
         )
     }
 
     @Test
     fun `source errors are hard errors and warnings never are`() {
-        val error = KnowledgeError("python/bad.md", null, "File is empty")
-        val warning = KnowledgeError("python/page.md", 1, "Image without alt text: ''")
+        val error = ContentError("python/bad.md", null, "File is empty")
+        val warning = ContentError("python/page.md", 1, "Image without alt text: ''")
 
         validate(sealedClasses, warnings = listOf(warning)).shouldBeInstanceOf<ArticleValidationResult.Valid>().warnings shouldContainExactly listOf(warning)
         validate(sealedClasses, errors = listOf(error), warnings = listOf(warning)).shouldBeInstanceOf<ArticleValidationResult.Invalid>()

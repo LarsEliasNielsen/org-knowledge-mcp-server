@@ -5,7 +5,7 @@ import cloud.larn.knowledge.application.GetArticle
 import cloud.larn.knowledge.application.GetDoc
 import cloud.larn.knowledge.application.Glossary
 import cloud.larn.knowledge.application.GetGuidelines
-import cloud.larn.knowledge.application.KnowledgeRepository
+import cloud.larn.knowledge.application.RuleRepository
 import cloud.larn.knowledge.application.ListArticles
 import cloud.larn.knowledge.application.ListDocs
 import cloud.larn.knowledge.application.SearchIndex
@@ -24,23 +24,23 @@ import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 
 /** The tools, built once at startup and shared by the per-request servers. */
-class KnowledgeTools(
-    knowledge: KnowledgeRepository,
+class ServerTools(
+    rules: RuleRepository,
     visibility: Visibility,
     val articles: ArticleRepository,
     val search: SearchIndex,
     glossary: Glossary,
 ) {
-    val listDocs = ListDocsTool(ListDocs(knowledge, visibility), ListArticles(articles))
-    val getDoc = GetDocTool(GetDoc(knowledge, visibility))
-    val getGuidelines = GetGuidelinesTool(GetGuidelines(knowledge, visibility))
+    val listDocs = ListDocsTool(ListDocs(rules, visibility), ListArticles(articles))
+    val getDoc = GetDocTool(GetDoc(rules, visibility))
+    val getGuidelines = GetGuidelinesTool(GetGuidelines(rules, visibility))
     val getArticle = GetArticleTool(GetArticle(articles))
     val searchDocs = SearchDocsTool(search, ListArticles(articles))
     val defineTerm = DefineTermTool(glossary)
 }
 
 /** Builds the MCP server. Runs per request under the stateless transport, so it must stay cheap. */
-fun createMcpServer(buildInfo: BuildInfo, knowledge: KnowledgeRepository, tools: KnowledgeTools): Server {
+fun createMcpServer(buildInfo: BuildInfo, rules: RuleRepository, tools: ServerTools): Server {
     val server = Server(
         serverInfo = Implementation(name = buildInfo.name, version = buildInfo.version),
         options = ServerOptions(
@@ -48,7 +48,7 @@ fun createMcpServer(buildInfo: BuildInfo, knowledge: KnowledgeRepository, tools:
         ),
         instructions = SERVER_INSTRUCTIONS,
     )
-    server.addTool(ServerInfoTool.definition) { ServerInfoTool.call(buildInfo, knowledge.current(), tools.articles, tools.search.size) }
+    server.addTool(ServerInfoTool.definition) { ServerInfoTool.call(buildInfo, rules.current(), tools.articles, tools.search.size) }
     server.addTool(tools.listDocs.definition) { tools.listDocs.call(it.arguments) }
     server.addTool(tools.getDoc.definition) { tools.getDoc.call(it.arguments) }
     server.addTool(tools.getGuidelines.definition) { tools.getGuidelines.call(it.arguments) }

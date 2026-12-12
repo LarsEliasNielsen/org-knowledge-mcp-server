@@ -1,7 +1,7 @@
 package cloud.larn.knowledge.domain
 
 /**
- * Shared knowledge layers, ordered from least to most specific. A more specific layer wins.
+ * Rule layers, ordered from least to most specific. A more specific layer wins.
  * The project layer is not modelled here: it lives in each project repo and the agent applies it last.
  */
 enum class Layer { ORG, LANGUAGE, TEAM }
@@ -12,7 +12,7 @@ enum class DocStatus { DRAFT, ACTIVE, DEPRECATED }
 
 enum class RuleStatus { ACTIVE, DEPRECATED }
 
-/** What a project does with a shared rule, declared in its `.knowledge.yaml`. */
+/** What a project does with a shared rule, declared in its `.rules.yaml`. */
 enum class OverrideAction {
     /** Keep the shared rule; the project doc adds to it. */
     EXTEND,

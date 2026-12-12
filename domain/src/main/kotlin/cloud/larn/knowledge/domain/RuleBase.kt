@@ -1,14 +1,14 @@
 package cloud.larn.knowledge.domain
 
 /**
- * A validated, immutable set of knowledge documents with lookups by id.
+ * A validated, immutable set of rule documents with lookups by id.
  * Construct it only from documents that passed validation; it rejects duplicate doc and rule ids.
  */
-class KnowledgeBase(docs: Collection<KnowledgeDoc>) {
+class RuleBase(docs: Collection<RuleDoc>) {
     /** All documents, drafts included, sorted by id. */
-    val docs: List<KnowledgeDoc> = docs.sortedBy { it.id.value }
+    val docs: List<RuleDoc> = docs.sortedBy { it.id.value }
 
-    private val docsById: Map<DocId, KnowledgeDoc> = this.docs.associateBy { it.id }
+    private val docsById: Map<DocId, RuleDoc> = this.docs.associateBy { it.id }
     private val rulesById: Map<RuleId, RuleRef> =
         this.docs.flatMap { doc -> doc.rules.map { RuleRef(it, doc) } }.associateBy { it.rule.id }
 
@@ -17,14 +17,14 @@ class KnowledgeBase(docs: Collection<KnowledgeDoc>) {
         require(rulesById.size == this.docs.sumOf { it.rules.size }) { "Duplicate rule ids" }
     }
 
-    fun doc(id: DocId): KnowledgeDoc? = docsById[id]
+    fun doc(id: DocId): RuleDoc? = docsById[id]
 
     fun rule(id: RuleId): RuleRef? = rulesById[id]
 
     companion object {
-        val EMPTY = KnowledgeBase(emptyList())
+        val EMPTY = RuleBase(emptyList())
     }
 }
 
 /** A rule together with the document that defines it. */
-data class RuleRef(val rule: Rule, val doc: KnowledgeDoc)
+data class RuleRef(val rule: Rule, val doc: RuleDoc)

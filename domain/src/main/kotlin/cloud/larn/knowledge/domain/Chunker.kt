@@ -1,10 +1,10 @@
 package cloud.larn.knowledge.domain
 
-/** Where a chunk comes from: a free-form article, or the prose of a front-matter knowledge document. */
+/** Where a chunk comes from: a free-form article, or the prose of a front-matter rule document. */
 enum class ChunkSource { ARTICLE, DOCUMENT }
 
 /**
- * A piece of an article or knowledge document small enough to read on its own: the unit search ranks and returns.
+ * A piece of an article or rule document small enough to read on its own: the unit search ranks and returns.
  * [section] is what `get_article` or `get_doc` returns for it; null means the whole document (text before its first
  * section).
  */
@@ -18,16 +18,16 @@ data class Chunk(
     val headingPath: List<String>,
     val section: Slug?,
     val text: String,
-    /** The article's collection; null for knowledge documents. */
+    /** The article's collection; null for rule documents. */
     val collection: String?,
-    /** Path relative to the articles or knowledge root. */
+    /** Path relative to the articles or rules root. */
     val sourcePath: String,
     /** Curated terms for the chunk; empty until topics and glossaries feed them. */
     val terms: List<String> = emptyList(),
 )
 
 /**
- * Splits articles and knowledge documents into [Chunk]s at H1 to H4 headings. Deeper headings stay in their section's
+ * Splits articles and rule documents into [Chunk]s at H1 to H4 headings. Deeper headings stay in their section's
  * text. A chunk under [MIN_TOKENS] merges into its parent section when the result stays within [MAX_TOKENS] (or into
  * the previous top-level chunk when it has no parent); a chunk over [MAX_TOKENS] is split at paragraph breaks, then
  * at line breaks, then between words. Tokens are approximated as four characters each, with no tokenizer dependency.
@@ -61,10 +61,10 @@ object Chunker {
     }
 
     /**
-     * The prose of a knowledge document, rule blocks left out. Each chunk maps to the H2 section that holds it, the
+     * The prose of a rule document, rule blocks left out. Each chunk maps to the H2 section that holds it, the
      * unit `get_doc` returns; text above the first H2 maps to the whole document.
      */
-    fun chunk(doc: KnowledgeDoc): List<Chunk> {
+    fun chunk(doc: RuleDoc): List<Chunk> {
         val lines = doc.markdown.split('\n')
         val segments = mutableListOf<Segment>()
         val path = ArrayDeque<Pair<Int, String>>()

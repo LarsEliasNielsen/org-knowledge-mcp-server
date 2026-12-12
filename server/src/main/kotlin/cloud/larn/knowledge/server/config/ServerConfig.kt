@@ -7,8 +7,8 @@ import java.nio.file.Path
 data class ServerConfig(
     /** Hostnames accepted in the `Host` header of `/mcp` requests. */
     val allowedHosts: List<String>,
-    /** Load knowledge from this directory instead of the bundled classpath copy (local editing). */
-    val knowledgeDir: Path? = null,
+    /** Load rules from this directory instead of the bundled classpath copy (local editing). */
+    val rulesDir: Path? = null,
     /** Load articles from this directory instead of the bundled classpath copy (local editing). */
     val articlesDir: Path? = null,
     /** Serve draft documents too. Off in production; for authors previewing locally. */
@@ -27,7 +27,7 @@ fun ApplicationConfig.toServerConfig(): ServerConfig {
 
     return ServerConfig(
         allowedHosts = hosts,
-        knowledgeDir = optionalPath("knowledge.dir"),
+        rulesDir = optionalPath("knowledge.rulesDir"),
         articlesDir = optionalPath("knowledge.articlesDir"),
         includeDrafts = includeDrafts.toBooleanStrict(),
     )

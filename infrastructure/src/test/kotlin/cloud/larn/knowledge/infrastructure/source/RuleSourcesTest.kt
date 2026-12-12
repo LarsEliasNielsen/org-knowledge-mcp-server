@@ -1,8 +1,8 @@
 package cloud.larn.knowledge.infrastructure.source
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import cloud.larn.knowledge.domain.DocId
-import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.RuleBase
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -14,7 +14,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.Test
 
-class KnowledgeSourcesTest {
+class RuleSourcesTest {
     @TempDir
     lateinit var root: Path
 
@@ -37,23 +37,23 @@ class KnowledgeSourcesTest {
     """.trimIndent()
 
     @Test
-    fun `knowledge files exclude hidden files and the top-level README`() {
-        KnowledgeFiles.isKnowledgeFile("org/a.md") shouldBe true
-        KnowledgeFiles.isKnowledgeFile("org/README.md") shouldBe true
-        KnowledgeFiles.isKnowledgeFile("README.md") shouldBe false
-        KnowledgeFiles.isKnowledgeFile(".gitkeep") shouldBe false
-        KnowledgeFiles.isKnowledgeFile("org/.hidden/a.md") shouldBe false
+    fun `rule files exclude hidden files and the top-level README`() {
+        RuleFiles.isRuleFile("org/a.md") shouldBe true
+        RuleFiles.isRuleFile("org/README.md") shouldBe true
+        RuleFiles.isRuleFile("README.md") shouldBe false
+        RuleFiles.isRuleFile(".gitkeep") shouldBe false
+        RuleFiles.isRuleFile("org/.hidden/a.md") shouldBe false
     }
 
     @Test
-    fun `filesystem source parses every knowledge file in path order`() {
+    fun `filesystem source parses every rule file in path order`() {
         write("teams/payments/c.md", validDoc("team-c"))
         write("org/a.md", validDoc("org-a"))
         write("languages/java/b.md", validDoc("java-b"))
-        write("README.md", "# Not a knowledge file")
+        write("README.md", "# Not a rule file")
         write(".git/config", "ignored")
 
-        val loaded = FileSystemKnowledgeSource(root).load()
+        val loaded = FileSystemRuleSource(root).load()
 
         loaded.errors.shouldBeEmpty()
         loaded.docs.map { it.sourcePath } shouldContainExactly listOf("languages/java/b.md", "org/a.md", "teams/payments/c.md")
@@ -65,7 +65,7 @@ class KnowledgeSourcesTest {
         write("misc/b.md", validDoc("misc-b"))
         write("org/c.md", validDoc("org-c"))
 
-        val loaded = FileSystemKnowledgeSource(root).load()
+        val loaded = FileSystemRuleSource(root).load()
 
         loaded.docs.map { it.id } shouldContainExactly listOf(DocId("org-c"))
         loaded.errors.map { it.path } shouldContainExactly listOf("misc/b.md", "org/a.md")
@@ -75,8 +75,8 @@ class KnowledgeSourcesTest {
     fun `filesystem source reports a missing directory`() {
         val missing = root.resolve("missing")
 
-        FileSystemKnowledgeSource(missing).load().errors shouldContainExactly listOf(
-            KnowledgeError(missing.toString(), null, "Knowledge directory does not exist"),
+        FileSystemRuleSource(missing).load().errors shouldContainExactly listOf(
+            ContentError(missing.toString(), null, "Rules directory does not exist"),
         )
     }
 
@@ -87,7 +87,7 @@ class KnowledgeSourcesTest {
         write("kb/README.md", "# Authoring guide")
         write("kb/index.txt", "README.md\norg/a.md\n\nlanguages/java/b.md\n")
 
-        val loaded = ClasspathKnowledgeSource("kb", classLoaderFor(root)).load()
+        val loaded = ClasspathRuleSource("kb", classLoaderFor(root)).load()
 
         loaded.errors.shouldBeEmpty()
         loaded.docs.map { it.id } shouldContainExactly listOf(DocId("java-b"), DocId("org-a"))
@@ -95,20 +95,20 @@ class KnowledgeSourcesTest {
 
     @Test
     fun `classpath source reports a missing index and missing files`() {
-        ClasspathKnowledgeSource("kb", classLoaderFor(root)).load().errors.single().message shouldContain "index not found"
+        ClasspathRuleSource("kb", classLoaderFor(root)).load().errors.single().message shouldContain "index not found"
 
         write("kb/index.txt", "org/missing.md\n")
-        ClasspathKnowledgeSource("kb", classLoaderFor(root)).load().errors shouldContainExactly listOf(
-            KnowledgeError("org/missing.md", null, "Listed in kb/index.txt but missing from the classpath"),
+        ClasspathRuleSource("kb", classLoaderFor(root)).load().errors shouldContainExactly listOf(
+            ContentError("org/missing.md", null, "Listed in kb/index.txt but missing from the classpath"),
         )
     }
 
     @Test
-    fun `repository serves the current knowledge base and can replace it`() {
-        val repository = InMemoryKnowledgeRepository(KnowledgeBase.EMPTY)
-        repository.current() shouldBe KnowledgeBase.EMPTY
+    fun `repository serves the current rule base and can replace it`() {
+        val repository = InMemoryRuleRepository(RuleBase.EMPTY)
+        repository.current() shouldBe RuleBase.EMPTY
 
-        val replacement = KnowledgeBase(emptyList())
+        val replacement = RuleBase(emptyList())
         repository.replace(replacement)
         repository.current() shouldBe replacement
     }

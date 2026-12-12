@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.infrastructure.parsing
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import cloud.larn.knowledge.domain.ArticleLink
 import cloud.larn.knowledge.domain.Slug
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -18,7 +18,7 @@ class ArticleWarningsTest {
     private fun parse(content: String, path: String = "python/page.md") =
         parser.parse(path, content).shouldBeInstanceOf<ArticleParseResult.Success>()
 
-    private fun warningsOf(content: String): List<KnowledgeError> = parse(content).warnings
+    private fun warningsOf(content: String): List<ContentError> = parse(content).warnings
 
     @Test
     fun `a clean article has no warnings`() {
@@ -28,7 +28,7 @@ class ArticleWarningsTest {
     @Test
     fun `no heading warns that the title comes from the first line`() {
         warningsOf("Just some notes.\n\nMore notes.\n").single() shouldBe
-            KnowledgeError("python/page.md", 1, "No heading: the title is taken from the first line; start the page with a '# Title'")
+            ContentError("python/page.md", 1, "No heading: the title is taken from the first line; start the page with a '# Title'")
     }
 
     @Test
@@ -49,7 +49,7 @@ class ArticleWarningsTest {
     @Test
     fun `an image without alt text warns`() {
         warningsOf("# Title\n\n![](images/flow.png)\n").single() shouldBe
-            KnowledgeError("python/page.md", 3, "Image without alt text: 'images/flow.png'")
+            ContentError("python/page.md", 3, "Image without alt text: 'images/flow.png'")
     }
 
     @Test
