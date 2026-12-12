@@ -1,5 +1,7 @@
 package cloud.larn.knowledge.domain
 
+import java.time.LocalDate
+
 /**
  * Id of an article: its collection folder plus its path without `.md`, each segment slugged like a heading
  * (`billing-domain/payments/Cut-off times.md` -> `billing-domain/payments/cut-off-times`).
@@ -49,6 +51,8 @@ data class Article(
     val sourcePath: String,
     /** The whole article as written. */
     val markdown: String = "",
+    /** When the file last changed: its last commit date, else when it was bundled or modified. */
+    val lastChanged: LocalDate? = null,
 ) {
     val collection: String get() = id.collection
 
@@ -72,5 +76,38 @@ data class ArticleSection(
 ) {
     companion object {
         const val WHOLE_FILE = 0
+    }
+}
+
+/**
+ * A top-level folder of articles. [name] is the folder name slugged, as in article ids. Metadata comes from the
+ * folder's optional `_collection.yaml`; without one, [title] is derived from the folder name.
+ */
+data class ArticleCollection(
+    val name: String,
+    val title: String,
+    val owner: String? = null,
+    val description: String? = null,
+)
+
+/** Every loaded article and the collections they belong to. Separate from the [KnowledgeBase]: articles never produce rules. */
+data class ArticleLibrary(val articles: List<Article>, val collections: List<ArticleCollection>) {
+    private val byId = articles.associateBy { it.id }
+    private val byName = collections.associateBy { it.name }
+
+    init {
+        val missing = articles.map { it.collection }.toSet() - byName.keys
+        require(missing.isEmpty()) { "Articles in unknown collections: ${missing.sorted().joinToString()}" }
+    }
+
+    fun article(id: ArticleId): Article? = byId[id]
+
+    fun collection(name: String): ArticleCollection? = byName[name]
+
+    /** The collection [article] belongs to. */
+    fun collectionOf(article: Article): ArticleCollection = byName.getValue(article.collection)
+
+    companion object {
+        val EMPTY = ArticleLibrary(emptyList(), emptyList())
     }
 }

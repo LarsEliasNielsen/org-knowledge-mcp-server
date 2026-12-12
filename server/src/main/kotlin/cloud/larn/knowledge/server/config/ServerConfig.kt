@@ -9,6 +9,8 @@ data class ServerConfig(
     val allowedHosts: List<String>,
     /** Load knowledge from this directory instead of the bundled classpath copy (local editing). */
     val knowledgeDir: Path? = null,
+    /** Load articles from this directory instead of the bundled classpath copy (local editing). */
+    val articlesDir: Path? = null,
     /** Serve draft documents too. Off in production; for authors previewing locally. */
     val includeDrafts: Boolean = false,
 )
@@ -25,7 +27,11 @@ fun ApplicationConfig.toServerConfig(): ServerConfig {
 
     return ServerConfig(
         allowedHosts = hosts,
-        knowledgeDir = propertyOrNull("knowledge.dir")?.getString()?.trim()?.takeIf { it.isNotEmpty() }?.let(Path::of),
+        knowledgeDir = optionalPath("knowledge.dir"),
+        articlesDir = optionalPath("knowledge.articlesDir"),
         includeDrafts = includeDrafts.toBooleanStrict(),
     )
 }
+
+private fun ApplicationConfig.optionalPath(key: String): Path? =
+    propertyOrNull(key)?.getString()?.trim()?.takeIf { it.isNotEmpty() }?.let(Path::of)

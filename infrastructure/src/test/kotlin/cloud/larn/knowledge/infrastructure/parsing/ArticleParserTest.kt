@@ -4,6 +4,7 @@ import cloud.larn.knowledge.domain.Article
 import cloud.larn.knowledge.domain.ArticleId
 import cloud.larn.knowledge.domain.ArticleSection
 import cloud.larn.knowledge.domain.Slug
+import cloud.larn.knowledge.infrastructure.source.ArticleFiles
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
@@ -17,7 +18,7 @@ import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.nio.file.Path
-import kotlin.io.path.extension
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.isDirectory
 import kotlin.io.path.readText
 import kotlin.io.path.relativeTo
@@ -220,10 +221,10 @@ class ArticleParserTest {
         generateSequence(Path.of("").toAbsolutePath()) { it.parent }.map { it.resolve("articles") }.first { it.isDirectory() }
 
     private fun pilot(): Map<String, ArticleParseResult> =
-        articlesRoot.walk().filter { it.extension == "md" }.associate {
-            val path = it.relativeTo(articlesRoot).toString()
-            path to parser.parse(path, it.readText())
-        }
+        articlesRoot.walk()
+            .map { it to it.relativeTo(articlesRoot).invariantSeparatorsPathString }
+            .filter { (_, path) -> ArticleFiles.isArticle(path) }
+            .associate { (file, path) -> path to parser.parse(path, file.readText()) }
 
     @Test
     fun `parses every pilot article with a title and at least one section`() {

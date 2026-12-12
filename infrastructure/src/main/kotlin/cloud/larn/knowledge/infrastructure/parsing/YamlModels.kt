@@ -32,3 +32,11 @@ internal data class RuleBlockYaml(
     @SerialName("superseded-by") val supersededBy: String? = null,
     val overrides: List<String> = emptyList(),
 )
+
+/** A collection's optional `_collection.yaml`. Every key is optional. */
+@Serializable
+internal data class CollectionYaml(
+    val title: String? = null,
+    val owner: String? = null,
+    val description: String? = null,
+)

@@ -1,5 +1,8 @@
 package cloud.larn.knowledge.application
 
+import cloud.larn.knowledge.domain.Article
+import cloud.larn.knowledge.domain.ArticleCollection
+import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.KnowledgeBase
 import cloud.larn.knowledge.domain.KnowledgeDoc
 
@@ -14,4 +17,17 @@ data class SourceLoad(val docs: List<KnowledgeDoc>, val errors: List<KnowledgeEr
 /** Holds the knowledge base the use cases currently serve. */
 fun interface KnowledgeRepository {
     fun current(): KnowledgeBase
+}
+
+/** Reads and parses articles and their collection files from wherever they are stored. */
+fun interface ArticleSource {
+    fun load(): ArticleLoad
+}
+
+/** The articles and collections that parsed, plus every error from files that did not. */
+data class ArticleLoad(val articles: List<Article>, val collections: List<ArticleCollection>, val errors: List<KnowledgeError>)
+
+/** Holds the articles the use cases currently serve. */
+fun interface ArticleRepository {
+    fun current(): ArticleLibrary
 }

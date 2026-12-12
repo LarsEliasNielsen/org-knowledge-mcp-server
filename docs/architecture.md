@@ -12,9 +12,9 @@ server  →  infrastructure  →  application  →  domain
 | Module | Responsibility | Depends on |
 |---|---|---|
 | `domain` | Entities and value objects: documents, rules, rule ids, scopes, layers, project contexts and overrides, the `KnowledgeBase` aggregate, and articles with their ids and sections. Pure policy such as scope matching and scope narrowing. | Kotlin stdlib only |
-| `application` | Use cases: `GetGuidelines` (the layer resolver), `ListDocs`, `GetDoc` and `ValidateKnowledgeBase` (all checks across documents). Defines the ports `KnowledgeSource` and `KnowledgeRepository`. | `domain` |
-| `infrastructure` | Adapters: the Markdown parser (commonmark-java plus kaml for front matter), the lenient article parser (commonmark-java, no front matter), the `.knowledge.yaml` manifest parser, filesystem and classpath knowledge sources, and the in-memory repository the server reads from. | `application` |
-| `server` | The Ktor application: configuration, startup loading and validation, `/health`, the MCP endpoint and tool definitions that map use-case results to MCP results. Composition root in `Application.kt`. Bundles `knowledge/` into the JAR. | all of the above |
+| `application` | Use cases: `GetGuidelines` (the layer resolver), `ListDocs`, `GetDoc` and `ValidateKnowledgeBase` (all checks across documents). Defines the ports `KnowledgeSource`, `KnowledgeRepository`, `ArticleSource` and `ArticleRepository`. | `domain` |
+| `infrastructure` | Adapters: the Markdown parser (commonmark-java plus kaml for front matter), the lenient article parser (commonmark-java, no front matter), the `.knowledge.yaml` manifest parser, filesystem and classpath sources for knowledge and for articles, and the in-memory repositories the server reads from. | `application` |
+| `server` | The Ktor application: configuration, startup loading and validation, `/health`, the MCP endpoint and tool definitions that map use-case results to MCP results. Composition root in `Application.kt`. Bundles `knowledge/` and `articles/` into the JAR. | all of the above |
 
 A new delivery mechanism, such as a lint CLI for project repos, becomes a module next to `server` and reuses
 `application` and `infrastructure`.
@@ -29,5 +29,9 @@ server for every request. Building one must stay cheap, so the knowledge base is
 and shared through an `AtomicReference`; there is no hot reload. With no session state, any instance can serve any
 request and the server scales horizontally.
 
-The build bundles `knowledge/` as classpath resources with a generated index file, since classpath directories can't
-be listed inside a JAR.
+The build bundles `knowledge/` and `articles/` as classpath resources with a generated index file, since classpath
+directories can't be listed inside a JAR. The article index also records each file's last commit date, taken from
+`git log` at build time; files without a commit get the build date.
+
+Articles load at startup next to the knowledge base, into their own `ArticleLibrary`: they never produce rules, take
+part in layering or change what `get_guidelines` returns.

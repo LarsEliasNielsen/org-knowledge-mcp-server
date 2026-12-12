@@ -1,7 +1,10 @@
 package cloud.larn.knowledge.server
 
+import cloud.larn.knowledge.domain.ArticleId
+import cloud.larn.knowledge.server.config.toServerConfig
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.request.get
@@ -10,6 +13,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.testing.testApplication
+import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import kotlin.test.Test
 
@@ -18,8 +22,51 @@ class StartupTest {
     private fun fixture(name: String): String =
         Path.of(checkNotNull(javaClass.getResource("/fixtures/$name")).toURI()).toString()
 
-    private fun config(knowledgeDir: String? = null) = MapApplicationConfig("knowledge.allowedHosts" to "localhost").apply {
-        knowledgeDir?.let { put("knowledge.dir", it) }
+    private fun config(knowledgeDir: String? = null, articlesDir: String? = null) =
+        MapApplicationConfig("knowledge.allowedHosts" to "localhost").apply {
+            knowledgeDir?.let { put("knowledge.dir", it) }
+            articlesDir?.let { put("knowledge.articlesDir", it) }
+        }
+
+    private val log = LoggerFactory.getLogger(StartupTest::class.java)
+
+    /** The repo's articles/ folder, passed in by the build. */
+    private val repoArticles: String = checkNotNull(System.getProperty("articlesDir")) { "articlesDir system property not set" }
+
+    @Test
+    fun `loads the bundled articles with collections and commit dates`() {
+        val library = loadArticles(config().toServerConfig(), log)
+
+        val root = Path.of(repoArticles).toFile()
+        library.articles.size shouldBe root.walk().count { it.extension == "md" && it.parentFile != root }
+        library.collections.map { it.name } shouldContainExactly
+            listOf("architecture", "billing-domain", "engineering-practices", "kotlin-guidelines", "python", "testing")
+        library.collection("python").shouldNotBeNull().title shouldBe "Python"
+        library.collection("billing-domain").shouldNotBeNull().owner shouldBe "billing-team"
+        library.articles.forEach { it.lastChanged.shouldNotBeNull() }
+    }
+
+    @Test
+    fun `loads articles from a directory and serves the same rules`() {
+        val bundled = loadKnowledgeBase(config().toServerConfig(), log)
+        val library = loadArticles(config(articlesDir = repoArticles).toServerConfig(), log)
+
+        library.article(ArticleId("billing-domain/payments/cut-off-times")).shouldNotBeNull().lastChanged.shouldNotBeNull()
+        loadKnowledgeBase(config(articlesDir = repoArticles).toServerConfig(), log).docs shouldBe bundled.docs
+    }
+
+    @Test
+    fun `fails startup when the articles directory does not exist`() {
+        val thrown = shouldThrowAny {
+            testApplication {
+                environment { config = config(articlesDir = Path.of(repoArticles, "missing").toString()) }
+                application { module() }
+                startApplication()
+            }
+        }
+
+        generateSequence(thrown) { it.cause }.firstOrNull { it is InvalidArticlesException }
+            .shouldBeInstanceOf<InvalidArticlesException>().errors.single().message shouldBe "Articles directory does not exist"
     }
 
     @Test

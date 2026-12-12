@@ -55,11 +55,7 @@ class ArticleParser {
     /** A derived title and the 0-based index of the last source line it came from, or -1 when not from the text. */
     private class Title(val text: String, val endIndex: Int)
 
-    private fun fileTitle(path: String): Title {
-        val name = path.substringAfterLast('/').removeSuffix(".md").trim()
-        val words = if (' ' in name) name else name.replace('-', ' ').replace('_', ' ')
-        return Title(words.replaceFirstChar(Char::uppercaseChar), -1)
-    }
+    private fun fileTitle(path: String): Title = Title(titleFromName(path.substringAfterLast('/').removeSuffix(".md")), -1)
 
     private inner class Document(text: String) {
         private val lines = text.split('\n')
@@ -159,4 +155,14 @@ class ArticleParser {
             return atWord.trimEnd(' ', ',', ';', ':', '.') + "…"
         }
     }
+}
+
+/**
+ * A readable title from a file or folder name: kept as written when it has spaces, otherwise with hyphens and
+ * underscores turned into spaces (`settlement-batches` -> `Settlement batches`).
+ */
+internal fun titleFromName(name: String): String {
+    val trimmed = name.trim()
+    val words = if (' ' in trimmed) trimmed else trimmed.replace('-', ' ').replace('_', ' ')
+    return words.replaceFirstChar(Char::uppercaseChar)
 }
