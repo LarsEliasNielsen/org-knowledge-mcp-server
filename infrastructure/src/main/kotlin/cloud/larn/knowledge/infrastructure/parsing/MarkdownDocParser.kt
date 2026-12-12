@@ -49,7 +49,8 @@ class MarkdownDocParser {
     fun parse(relativePath: String, content: String): ParseResult {
         val path = KnowledgePath.normalize(relativePath)
         val errors = Errors(path)
-        val text = content.removePrefix("﻿").replace("\r\n", "\n")
+        // Drop the byte order mark (U+FEFF, "zero-width no-break space") that some editors write at the start of a UTF-8 file.
+        val text = content.removePrefix("\uFEFF").replace("\r\n", "\n")
 
         val location = KnowledgePath.locate(path).getOrElse { errors.add(null, it.message!!); null }
         val split = FrontMatterSplit.of(text)

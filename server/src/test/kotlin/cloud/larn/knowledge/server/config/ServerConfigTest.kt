@@ -15,13 +15,18 @@ class ServerConfigTest {
     }
 
     @Test
-    fun `reads knowledge dir and include drafts`() {
+    fun `reads knowledge dir, articles dir and include drafts`() {
         MapApplicationConfig(
             "knowledge.allowedHosts" to "localhost",
             "knowledge.dir" to "../knowledge",
+            "knowledge.articlesDir" to " ../articles ",
             "knowledge.includeDrafts" to "TRUE",
-        ).toServerConfig() shouldBe
-            ServerConfig(listOf("localhost"), knowledgeDir = Path.of("../knowledge"), includeDrafts = true)
+        ).toServerConfig() shouldBe ServerConfig(
+            listOf("localhost"),
+            knowledgeDir = Path.of("../knowledge"),
+            articlesDir = Path.of("../articles"),
+            includeDrafts = true,
+        )
     }
 
     @Test

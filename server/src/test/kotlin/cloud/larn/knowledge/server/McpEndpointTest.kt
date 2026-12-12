@@ -79,7 +79,7 @@ class McpEndpointTest {
         val mcp = connect()
 
         val result = mcp.callTool("server_info", emptyMap())
-        result.content shouldBe listOf(TextContent("knowledge-mcp-server abc123: 0 documents, 0 rules"))
+        result.content shouldBe listOf(TextContent("knowledge-mcp-server abc123: 0 documents, 0 rules, 0 articles"))
         result.structuredContent?.get("version")?.jsonPrimitive?.content shouldBe "abc123"
         mcp.close()
     }

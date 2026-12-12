@@ -27,5 +27,7 @@
 - A test loads the real `knowledge/` folder through `ValidateKnowledgeBase` and fails listing every error, so
   `./gradlew build` and CI keep an invalid knowledge base from reaching deployment.
   [knowledge-model.md](knowledge-model.md) lists the checks.
+- A test loads the bundled `articles/` through `ValidateArticles`. It fails on a hard error and prints every warning
+  to the build output without failing, so a bad article never blocks a rule change.
 - A test resolves the `.knowledge.yaml` of `examples/sample-project` against `knowledge/` and fails on any warning, so
   the sample stays in sync with the content.

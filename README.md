@@ -34,9 +34,10 @@ All tools are read-only.
 | Tool | Purpose |
 |---|---|
 | `get_guidelines` | The rules in effect for a project context, in layer order, with override markers and warnings about overrides that don't apply. |
-| `list_docs` | The document catalogue with summaries, optionally filtered by kind and owner. |
+| `list_docs` | The catalogue of documents and articles with summaries, optionally filtered by kind (`article` for articles only), owner and article collection. |
 | `get_doc` | One document's Markdown, or one H2 section of it. |
-| `server_info` | Server name, content version (git SHA) and knowledge base size. |
+| `get_article` | One documentation article from `articles/`, or one section of it at any heading level, with its outline, collection, last-changed date and source path. Wrapped in a delimiter that labels it as reference material. |
+| `server_info` | Server name, content version (git SHA), knowledge base size, article count and the article warnings found at load. |
 
 Each tool returns Markdown for the model plus structured JSON for clients. The server runs over stateless Streamable
 HTTP at `/mcp`. `GET /health` serves health checks.

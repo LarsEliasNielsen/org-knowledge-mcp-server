@@ -1,9 +1,15 @@
 package cloud.larn.knowledge.server
 
+import cloud.larn.knowledge.application.ArticleRepository
+import cloud.larn.knowledge.application.ArticleValidationResult
+import cloud.larn.knowledge.application.ValidateArticles
 import cloud.larn.knowledge.application.ValidateKnowledgeBase
 import cloud.larn.knowledge.application.ValidationResult
+import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.infrastructure.source.ClasspathArticleSource
 import cloud.larn.knowledge.infrastructure.source.FileSystemKnowledgeSource
+import cloud.larn.knowledge.infrastructure.source.InMemoryArticleRepository
 import cloud.larn.knowledge.infrastructure.source.InMemoryKnowledgeRepository
 import cloud.larn.knowledge.server.config.ServerConfig
 import io.ktor.client.plugins.defaultRequest
@@ -30,12 +36,17 @@ object McpTestSupport {
     }
 
     /** Starts the server on the fixture knowledge base and runs [block] with a connected MCP client. */
-    fun mcpTest(includeDrafts: Boolean = false, block: suspend (Client) -> Unit) = testApplication {
+    fun mcpTest(
+        includeDrafts: Boolean = false,
+        articles: ArticleRepository = InMemoryArticleRepository(ArticleLibrary.EMPTY),
+        block: suspend (Client) -> Unit,
+    ) = testApplication {
         application {
             configureServer(
                 ServerConfig(allowedHosts = listOf("localhost"), includeDrafts = includeDrafts),
                 buildInfo,
                 InMemoryKnowledgeRepository(fixtureKnowledgeBase),
+                articles,
             )
         }
         // Ktor's test engine sends no Host header, unlike real HTTP clients.
@@ -48,6 +59,14 @@ object McpTestSupport {
             block(client)
         } finally {
             client.close()
+        }
+    }
+
+    /** The repo's articles/ as bundled into the server. */
+    val bundledArticles: InMemoryArticleRepository by lazy {
+        when (val result = ValidateArticles(ClasspathArticleSource())()) {
+            is ArticleValidationResult.Valid -> InMemoryArticleRepository(result.library, result.warnings)
+            is ArticleValidationResult.Invalid -> error("Bundled articles are invalid:\n" + result.errors.joinToString("\n"))
         }
     }
 
