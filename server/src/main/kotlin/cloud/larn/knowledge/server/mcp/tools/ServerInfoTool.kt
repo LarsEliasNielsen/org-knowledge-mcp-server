@@ -13,8 +13,9 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * Returns the server name, the content version (git SHA) it was built from, the size of its knowledge base, and how
- * many articles it serves with the warnings found when they were loaded: the same lines the build prints.
+ * Returns the server name, the content version (git SHA) it was built from, the size of its knowledge base, how
+ * many articles it serves with the warnings found when they were loaded (the same lines the build prints), and how
+ * many chunks its search index holds.
  */
 object ServerInfoTool {
     const val NAME = "server_info"
@@ -23,7 +24,7 @@ object ServerInfoTool {
         name = NAME,
         title = "Server info",
         description = "Returns the knowledge server's name, the content version (git SHA) it serves, " +
-            "how many documents, rules and articles it holds, and the article warnings found at load.",
+            "how many documents, rules, articles and search chunks it holds, and the article warnings found at load.",
         inputSchema = ToolSchema(),
         outputSchema = ToolSchema(
             properties = buildJsonObject {
@@ -32,12 +33,13 @@ object ServerInfoTool {
                 putJsonObject("documents") { put("type", "integer") }
                 putJsonObject("rules") { put("type", "integer") }
                 putJsonObject("articles") { put("type", "integer") }
+                putJsonObject("chunks") { put("type", "integer") }
                 putJsonObject("articleWarnings") {
                     put("type", "array")
                     putJsonObject("items") { put("type", "string") }
                 }
             },
-            required = listOf("name", "version", "documents", "rules", "articles", "articleWarnings"),
+            required = listOf("name", "version", "documents", "rules", "articles", "chunks", "articleWarnings"),
         ),
         annotations = ToolAnnotations(readOnlyHint = true, openWorldHint = false),
     )
@@ -46,13 +48,14 @@ object ServerInfoTool {
         buildInfo: BuildInfo,
         knowledgeBase: KnowledgeBase,
         articles: ArticleRepository = ArticleRepository.EMPTY,
+        chunks: Int = 0,
         referenceMaterial: ReferenceMaterial = ReferenceMaterial(),
     ): CallToolResult {
         val documents = knowledgeBase.docs.size
         val rules = knowledgeBase.docs.sumOf { it.rules.size }
         val articleCount = articles.current().articles.size
         val warnings = articles.warnings().map { it.toString() }
-        val summary = "${buildInfo.name} ${buildInfo.version}: $documents documents, $rules rules, $articleCount articles"
+        val summary = "${buildInfo.name} ${buildInfo.version}: $documents documents, $rules rules, $articleCount articles, $chunks chunks"
         // Warnings quote headings and links from articles, so they are wrapped like any other article text.
         val text = if (warnings.isEmpty()) {
             summary
@@ -68,6 +71,7 @@ object ServerInfoTool {
                 put("documents", documents)
                 put("rules", rules)
                 put("articles", articleCount)
+                put("chunks", chunks)
                 put("articleWarnings", jsonStrings(warnings))
             },
         )

@@ -53,13 +53,14 @@ class ServerInfoToolTest {
         val result = ServerInfoTool.call(buildInfo, KnowledgeBase(listOf(doc)))
 
         result.isError shouldBe null
-        result.content shouldBe listOf(TextContent("knowledge-mcp-server abc123: 1 documents, 2 rules, 0 articles"))
+        result.content shouldBe listOf(TextContent("knowledge-mcp-server abc123: 1 documents, 2 rules, 0 articles, 0 chunks"))
         result.structuredContent shouldBe buildJsonObject {
             put("name", "knowledge-mcp-server")
             put("version", "abc123")
             put("documents", 1)
             put("rules", 2)
             put("articles", 0)
+            put("chunks", 0)
             put("articleWarnings", buildJsonArray {})
         }
     }
@@ -80,7 +81,7 @@ class ServerInfoToolTest {
         result.structuredContent!!["articles"] shouldBe JsonPrimitive(1)
         result.structuredContent!!["articleWarnings"] shouldBe buildJsonArray { add(warning.toString()) }
         val text = (result.content.single() as TextContent).text
-        text shouldStartWith "knowledge-mcp-server abc123: 0 documents, 0 rules, 1 articles\n\nArticle warnings (1):\n\n<reference-material-"
+        text shouldStartWith "knowledge-mcp-server abc123: 0 documents, 0 rules, 1 articles, 0 chunks\n\nArticle warnings (1):\n\n<reference-material-"
         text shouldContain "\n- python/notes.md:1: No heading: the title is taken from the first line\n</reference-material-"
     }
 }

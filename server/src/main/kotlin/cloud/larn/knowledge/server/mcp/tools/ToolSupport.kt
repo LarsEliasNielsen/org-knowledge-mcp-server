@@ -37,6 +37,14 @@ class ToolArguments(private val arguments: JsonObject?, allowed: Set<String>) {
         else -> throw ToolInputException("Argument '$name' must be a string")
     }
 
+    /** A whole number, given as a JSON number; strings such as "5" are rejected. */
+    fun int(name: String): Int? = when (val value = arguments?.get(name)) {
+        null, JsonNull -> null
+        is JsonPrimitive if !value.isString -> value.content.toIntOrNull()
+            ?: throw ToolInputException("Argument '$name' must be a whole number")
+        else -> throw ToolInputException("Argument '$name' must be a whole number")
+    }
+
     fun requiredString(name: String): String =
         string(name)?.takeIf { it.isNotBlank() } ?: throw ToolInputException("Missing required argument '$name'")
 
