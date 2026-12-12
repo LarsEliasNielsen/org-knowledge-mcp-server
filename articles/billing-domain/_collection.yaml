@@ -7,7 +7,7 @@ articles:
     topics: [billing vocabulary, what a billing term means, payment acronyms]
     aliases: [billing terms, billing dictionary]
   invoicing-lifecycle:
-    topics: [invoice states, correcting a sent invoice, unpaid invoices]
+    topics: [invoice states, correcting a sent invoice, unpaid invoices, a customer who never pays]
     aliases: [invoice status, invoice workflow]
   pricing-models:
     topics: [how usage becomes a price, why more usage can lower the bill, plan changes mid-period, minimum commitments]
