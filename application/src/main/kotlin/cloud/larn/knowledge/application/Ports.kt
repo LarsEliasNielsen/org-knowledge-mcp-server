@@ -40,4 +40,13 @@ interface ArticleRepository {
     fun current(): ArticleLibrary
 
     fun warnings(): List<KnowledgeError>
+
+    companion object {
+        /** No articles, for servers and tests that serve rules only. */
+        val EMPTY: ArticleRepository = object : ArticleRepository {
+            override fun current() = ArticleLibrary.EMPTY
+
+            override fun warnings() = emptyList<KnowledgeError>()
+        }
+    }
 }

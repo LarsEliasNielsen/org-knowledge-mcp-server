@@ -91,9 +91,9 @@ class DocToolsTest {
         with(listDocs.call(args("kind" to "howto"))) {
             isError shouldBe true
             errorCode() shouldBe "invalid_arguments"
-            text shouldBe "Invalid kind 'howto': expected one of guideline, architecture, adr, library, service"
+            text shouldBe "Invalid kind 'howto': expected one of guideline, architecture, adr, library, service, article"
         }
-        listDocs.call(args("team" to "payments")).text shouldBe "Unknown argument(s) team; expected kind, owner"
+        listDocs.call(args("team" to "payments")).text shouldBe "Unknown argument(s) team; expected collection, kind, owner"
         listDocs.call(buildJsonObject { put("kind", 3) }).text shouldBe "Argument 'kind' must be a string"
     }
 

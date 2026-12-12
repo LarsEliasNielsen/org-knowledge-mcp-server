@@ -1,5 +1,8 @@
 package cloud.larn.knowledge.server
 
+import cloud.larn.knowledge.application.ArticleValidationResult
+import cloud.larn.knowledge.application.ValidateArticles
+import cloud.larn.knowledge.infrastructure.source.ClasspathArticleSource
 import cloud.larn.knowledge.server.McpTestSupport.bundledArticles
 import cloud.larn.knowledge.server.McpTestSupport.mcpTest
 import cloud.larn.knowledge.server.McpTestSupport.text
@@ -7,6 +10,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Path
 import kotlin.io.path.readLines
@@ -54,6 +58,16 @@ class ArticleToolsIntegrationTest {
 
         articles.size shouldBe 41
         problems.shouldBeEmpty()
+    }
+
+    @Test
+    fun `list_docs lists every article and server_info reports the warnings the build prints`() = mcpTest(articles = bundledArticles) { client ->
+        val buildWarnings = (ValidateArticles(ClasspathArticleSource())() as ArticleValidationResult.Valid).warnings.map { it.toString() }
+
+        client.callTool("list_docs", mapOf("kind" to "article")).structuredContent!!["articles"]!!.jsonArray.size shouldBe 41
+        val info = client.callTool("server_info", emptyMap()).structuredContent!!
+        info["articles"]!!.jsonPrimitive.content shouldBe "41"
+        info["articleWarnings"]!!.jsonArray.map { it.jsonPrimitive.content } shouldBe buildWarnings
     }
 
     @Test

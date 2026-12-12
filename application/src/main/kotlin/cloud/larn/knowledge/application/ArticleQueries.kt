@@ -18,6 +18,27 @@ sealed interface GetArticleResult {
     data class UnknownSection(val article: Article, val collection: ArticleCollection, val requested: String) : GetArticleResult
 }
 
+/** An article in the catalogue, with the collection it belongs to. */
+data class ArticleEntry(val article: Article, val collection: ArticleCollection)
+
+/** The article catalogue, ordered by id, optionally filtered by collection and by the collection's owner. */
+class ListArticles(private val repository: ArticleRepository) {
+    fun collections(): List<ArticleCollection> = repository.current().collections
+
+    /** The collection named [name], given as its folder name or anything that slugs to it. */
+    fun collection(name: String): ArticleCollection? =
+        repository.current().let { it.collection(name.trim()) ?: it.collection(Slug.of(name).value) }
+
+    operator fun invoke(collection: ArticleCollection? = null, owner: String? = null): List<ArticleEntry> {
+        val library = repository.current()
+        return library.articles
+            .map { ArticleEntry(it, library.collectionOf(it)) }
+            .filter { collection == null || it.collection.name == collection.name }
+            .filter { owner == null || it.collection.owner == owner }
+            .sortedBy { it.article.id.value }
+    }
+}
+
 /** One article, or one of its sections at any heading level. */
 class GetArticle(private val repository: ArticleRepository) {
     /**

@@ -46,7 +46,7 @@ class ArticleToolsTest {
     private fun CallToolResult.shouldBeDelimited(source: String, collection: String): String {
         val body = text.substringAfter("\n\n").takeIf { isError == true } ?: text
         val tag = Regex("^<(reference-material-[0-9a-f]{8}) ").find(body)!!.groupValues[1]
-        body shouldStartWith "<$tag source=\"$source\" collection=\"$collection\">\n${GetArticleTool.NOTICE}\n"
+        body shouldStartWith "<$tag source=\"$source\" collection=\"$collection\">\n${ReferenceMaterial.NOTICE}\n"
         body shouldEndWith "</$tag>"
         return tag
     }
@@ -71,7 +71,7 @@ class ArticleToolsTest {
 
         result.field("sourcePath") shouldBe "articles/billing-domain/payments/Cut-off times.md"
         result.field("lastChanged") shouldBe "2026-11-20"
-        result.field("notice") shouldBe GetArticleTool.NOTICE
+        result.field("notice") shouldBe ReferenceMaterial.NOTICE
         result.structuredContent!!["collection"]!!.jsonObject["owner"]!!.jsonPrimitive.content shouldBe "billing-team"
         result.structuredContent!!["outline"]!!.jsonArray.map { it.jsonObject["level"]!!.jsonPrimitive.content } shouldContainExactly
             listOf("1", "2", "3")

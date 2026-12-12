@@ -5,6 +5,7 @@ import cloud.larn.knowledge.application.GetArticle
 import cloud.larn.knowledge.application.GetDoc
 import cloud.larn.knowledge.application.GetGuidelines
 import cloud.larn.knowledge.application.KnowledgeRepository
+import cloud.larn.knowledge.application.ListArticles
 import cloud.larn.knowledge.application.ListDocs
 import cloud.larn.knowledge.application.Visibility
 import cloud.larn.knowledge.server.BuildInfo
@@ -19,8 +20,8 @@ import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 
 /** The tools, built once at startup and shared by the per-request servers. */
-class KnowledgeTools(knowledge: KnowledgeRepository, visibility: Visibility, articles: ArticleRepository) {
-    val listDocs = ListDocsTool(ListDocs(knowledge, visibility))
+class KnowledgeTools(knowledge: KnowledgeRepository, visibility: Visibility, val articles: ArticleRepository) {
+    val listDocs = ListDocsTool(ListDocs(knowledge, visibility), ListArticles(articles))
     val getDoc = GetDocTool(GetDoc(knowledge, visibility))
     val getGuidelines = GetGuidelinesTool(GetGuidelines(knowledge, visibility))
     val getArticle = GetArticleTool(GetArticle(articles))
@@ -35,7 +36,7 @@ fun createMcpServer(buildInfo: BuildInfo, knowledge: KnowledgeRepository, tools:
         ),
         instructions = SERVER_INSTRUCTIONS,
     )
-    server.addTool(ServerInfoTool.definition) { ServerInfoTool.call(buildInfo, knowledge.current()) }
+    server.addTool(ServerInfoTool.definition) { ServerInfoTool.call(buildInfo, knowledge.current(), tools.articles) }
     server.addTool(tools.listDocs.definition) { tools.listDocs.call(it.arguments) }
     server.addTool(tools.getDoc.definition) { tools.getDoc.call(it.arguments) }
     server.addTool(tools.getGuidelines.definition) { tools.getGuidelines.call(it.arguments) }
