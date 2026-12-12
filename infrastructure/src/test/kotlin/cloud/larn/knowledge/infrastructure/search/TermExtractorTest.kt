@@ -72,6 +72,7 @@ class TermExtractorTest {
     fun `acronym expansions both ways, only when the initials spell the acronym`() {
         val terms = extract(
             "# Patterns\n\nA change data capture (CDC) tool reads the log. We report MTTR (Mean Time To Recovery) monthly.\n\n" +
+                "Write \"payment service provider (PSP)\" in full.\n\n" +
                 "Our big shiny tool (BST) is not an expansion of BOT (because of nothing).\n",
             TermOrigin.ACRONYM_EXPANSION,
         )
@@ -79,6 +80,7 @@ class TermExtractorTest {
         terms.map { it.term to it.expansion } shouldContainExactly listOf(
             "CDC" to "change data capture",
             "MTTR" to "Mean Time To Recovery",
+            "PSP" to "payment service provider",
             "BST" to "big shiny tool",
         )
         terms.first().definition shouldBe "A change data capture (CDC) tool reads the log."

@@ -182,6 +182,7 @@ object TermExtractor {
         val forward = PARENTHESISED_ACRONYM.findAll(text).mapNotNull { match ->
             val acronym = match.groupValues[1]
             val before = text.substring(0, match.range.first).trimEnd().split(' ').takeLast(MAX_EXPANSION_WORDS)
+                .map { it.trim('"', '\'', '“', '”', '‘', '’', '(', '[') }
                 .takeLastWhile { WORD_ONLY.matches(it) }
             expansionFor(acronym, before)?.let { acronym.removeSuffix("s") to it }
         }

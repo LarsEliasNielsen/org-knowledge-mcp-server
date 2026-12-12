@@ -3,6 +3,7 @@ package cloud.larn.knowledge.server.mcp
 import cloud.larn.knowledge.application.ArticleRepository
 import cloud.larn.knowledge.application.GetArticle
 import cloud.larn.knowledge.application.GetDoc
+import cloud.larn.knowledge.application.Glossary
 import cloud.larn.knowledge.application.GetGuidelines
 import cloud.larn.knowledge.application.KnowledgeRepository
 import cloud.larn.knowledge.application.ListArticles
@@ -10,6 +11,7 @@ import cloud.larn.knowledge.application.ListDocs
 import cloud.larn.knowledge.application.SearchIndex
 import cloud.larn.knowledge.application.Visibility
 import cloud.larn.knowledge.server.BuildInfo
+import cloud.larn.knowledge.server.mcp.tools.DefineTermTool
 import cloud.larn.knowledge.server.mcp.tools.GetArticleTool
 import cloud.larn.knowledge.server.mcp.tools.GetDocTool
 import cloud.larn.knowledge.server.mcp.tools.GetGuidelinesTool
@@ -27,12 +29,14 @@ class KnowledgeTools(
     visibility: Visibility,
     val articles: ArticleRepository,
     val search: SearchIndex,
+    glossary: Glossary,
 ) {
     val listDocs = ListDocsTool(ListDocs(knowledge, visibility), ListArticles(articles))
     val getDoc = GetDocTool(GetDoc(knowledge, visibility))
     val getGuidelines = GetGuidelinesTool(GetGuidelines(knowledge, visibility))
     val getArticle = GetArticleTool(GetArticle(articles))
     val searchDocs = SearchDocsTool(search, ListArticles(articles))
+    val defineTerm = DefineTermTool(glossary)
 }
 
 /** Builds the MCP server. Runs per request under the stateless transport, so it must stay cheap. */
@@ -50,5 +54,6 @@ fun createMcpServer(buildInfo: BuildInfo, knowledge: KnowledgeRepository, tools:
     server.addTool(tools.getGuidelines.definition) { tools.getGuidelines.call(it.arguments) }
     server.addTool(tools.getArticle.definition) { tools.getArticle.call(it.arguments) }
     server.addTool(tools.searchDocs.definition) { tools.searchDocs.call(it.arguments) }
+    server.addTool(tools.defineTerm.definition) { tools.defineTerm.call(it.arguments) }
     return server
 }
