@@ -5,7 +5,6 @@ import cloud.larn.knowledge.domain.Chunk
 import cloud.larn.knowledge.domain.Chunker
 import cloud.larn.knowledge.domain.KnowledgeBase
 import cloud.larn.knowledge.domain.TermDefinition
-import cloud.larn.knowledge.domain.TermExtractor
 
 /** A search: free text, optionally only the articles of one collection, at most [limit] hits. */
 data class SearchQuery(val text: String, val collection: String? = null, val limit: Int = DEFAULT_LIMIT) {
@@ -48,13 +47,18 @@ fun interface SearchEngine {
  * replace resolving the rules that apply to a project.
  */
 class BuildSearchIndex(private val engine: SearchEngine, private val visibility: Visibility = Visibility()) {
-    /** [terms] feed the terms field of the chunk that holds each definition; by default, those written in the articles. */
+    /**
+     * Each article's curated topics and aliases feed the terms field of all its chunks; each of [terms] feeds the chunk
+     * that holds its definition. By default, the definitions are the articles' own plus the curated glossaries.
+     */
     operator fun invoke(
         knowledgeBase: KnowledgeBase,
         articles: ArticleLibrary,
-        terms: List<TermDefinition> = articles.articles.flatMap(TermExtractor::extract),
+        terms: List<TermDefinition> = Glossary.of(articles).definitions,
     ): SearchIndex {
-        val articleChunks = articles.articles.flatMap(Chunker::chunk)
+        val articleChunks = articles.articles.flatMap { article ->
+            Chunker.chunk(article).map { it.copy(terms = article.topics + article.aliases) }
+        }
         val termsByChunk = terms.filter { it.articleId != null }.groupBy({ chunkFor(it, articleChunks)?.id }, { it.names })
         return engine.build(
             articleChunks.map { chunk -> chunk.copy(terms = chunk.terms + termsByChunk[chunk.id].orEmpty().flatten().distinct()) } +

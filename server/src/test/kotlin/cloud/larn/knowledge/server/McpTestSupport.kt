@@ -8,7 +8,6 @@ import cloud.larn.knowledge.application.ValidateKnowledgeBase
 import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.KnowledgeBase
-import cloud.larn.knowledge.domain.TermExtractor
 import cloud.larn.knowledge.infrastructure.source.ClasspathArticleSource
 import cloud.larn.knowledge.infrastructure.source.ClasspathKnowledgeSource
 import cloud.larn.knowledge.infrastructure.source.FileSystemKnowledgeSource
@@ -82,7 +81,7 @@ object McpTestSupport {
     }
 
     /** The definitions the server builds from the bundled articles. */
-    val bundledGlossary: Glossary by lazy { Glossary(bundledArticles.current().articles.flatMap(TermExtractor::extract)) }
+    val bundledGlossary: Glossary by lazy { Glossary.of(bundledArticles.current()) }
 
     val CallToolResult.text: String get() = content.filterIsInstance<TextContent>().joinToString("\n") { it.text }
 }

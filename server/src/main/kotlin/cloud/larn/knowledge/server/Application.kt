@@ -6,7 +6,6 @@ import cloud.larn.knowledge.application.Glossary
 import cloud.larn.knowledge.application.KnowledgeRepository
 import cloud.larn.knowledge.application.Visibility
 import cloud.larn.knowledge.domain.ArticleLibrary
-import cloud.larn.knowledge.domain.TermExtractor
 import cloud.larn.knowledge.infrastructure.search.Bm25SearchEngine
 import cloud.larn.knowledge.infrastructure.source.InMemoryArticleRepository
 import cloud.larn.knowledge.infrastructure.source.InMemoryKnowledgeRepository
@@ -40,7 +39,7 @@ fun Application.configureServer(
 ) {
     val visibility = Visibility(includeDrafts = config.includeDrafts)
     val started = System.nanoTime()
-    val glossary = Glossary(articles.current().articles.flatMap(TermExtractor::extract))
+    val glossary = Glossary.of(articles.current())
     val search = BuildSearchIndex(Bm25SearchEngine(), visibility)(knowledge.current(), articles.current(), glossary.definitions)
     log.info(
         "Indexed ${search.size} chunks and ${glossary.definitions.size} term definitions in " +

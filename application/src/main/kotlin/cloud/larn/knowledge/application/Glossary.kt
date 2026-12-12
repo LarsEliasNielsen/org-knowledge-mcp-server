@@ -1,6 +1,8 @@
 package cloud.larn.knowledge.application
 
+import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.TermDefinition
+import cloud.larn.knowledge.domain.TermExtractor
 import cloud.larn.knowledge.domain.TermKey
 import cloud.larn.knowledge.domain.TermOrigin
 
@@ -20,7 +22,11 @@ class Glossary(definitions: List<TermDefinition>) {
     /** Every definition of [term], best first; empty when none is known. */
     fun define(term: String): List<TermDefinition> = byKey[TermKey.of(term)].orEmpty().distinct()
 
-    private companion object {
-        val ORDER = listOf(TermOrigin.CURATED, TermOrigin.GLOSSARY_TABLE, TermOrigin.BOLD_LEAD, TermOrigin.ACRONYM_EXPANSION, TermOrigin.HEADING)
+    companion object {
+        /** The definitions written in the articles plus the curated glossary entries of their collections. */
+        fun of(library: ArticleLibrary): Glossary =
+            Glossary(library.articles.flatMap(TermExtractor::extract) + library.collections.flatMap { it.glossary })
+
+        private val ORDER = listOf(TermOrigin.CURATED, TermOrigin.GLOSSARY_TABLE, TermOrigin.BOLD_LEAD, TermOrigin.ACRONYM_EXPANSION, TermOrigin.HEADING)
     }
 }

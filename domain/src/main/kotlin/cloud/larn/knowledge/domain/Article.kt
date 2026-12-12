@@ -55,6 +55,10 @@ data class Article(
     val lastChanged: LocalDate? = null,
     /** Every link in the text outside code, as written, for link checking. */
     val links: List<ArticleLink> = emptyList(),
+    /** Curated topics from the collection file, indexed with the article. */
+    val topics: List<String> = emptyList(),
+    /** Curated other names for the article's subject, indexed with the article. */
+    val aliases: List<String> = emptyList(),
 ) {
     val collection: String get() = id.collection
 
@@ -93,6 +97,8 @@ data class ArticleCollection(
     val title: String,
     val owner: String? = null,
     val description: String? = null,
+    /** Curated glossary entries from the collection file, served by `define_term`. */
+    val glossary: List<TermDefinition> = emptyList(),
 )
 
 /** Every loaded article and the collections they belong to. Separate from the [KnowledgeBase]: articles never produce rules. */

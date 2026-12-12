@@ -43,7 +43,31 @@ An H1 title and an opening paragraph that says what the page covers give the bes
 title: Billing domain            # default: the folder name
 owner: billing-team
 description: How usage-based billing works, from usage events to payouts.
+
+# Curated search metadata per article, keyed by its id within the collection.
+articles:
+  payments/cut-off-times:
+    topics: [settlement window]           # indexed with the article
+    aliases: [cutoff, closing time]       # other names people search for
+
+# Curated definitions, served by define_term next to those found in the articles.
+glossary:
+  - term: PSP                             # required
+    expansion: Payment Service Provider
+    aliases: [payment processor]
+    definition: The company that charges cards and bank accounts for us.   # required
+    article: payments/payment-failures-and-retries   # optional: where it is explained
+    section: retries                                  # optional: a heading in that article
 ```
+
+Curated metadata lives here, not in the articles, so a page re-exported from another tool overwrites cleanly. A glossary
+entry without a term or a definition, or a key the server does not know, fails the build. An entry naming an article
+or section that no longer exists is a warning.
+
+The server also takes definitions straight from the articles: rows of tables headed `Term` or `Acronym` with
+`Definition`, `Meaning` or `Expansion`, bold lead terms (`**SLO**: …`), expansions such as `Service Level Objective
+(SLO)`, and H2 or H3 headings whose first sentence defines them. A test fails when an acronym used in an article has
+no definition from either source.
 
 ## Checks
 
