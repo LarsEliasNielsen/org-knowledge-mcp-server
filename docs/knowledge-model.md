@@ -30,7 +30,8 @@ ADR is written as a rule and served like a coding guideline; the surrounding rat
 A rule can override rules in lower layers only. Where the overriding rule applies, `get_guidelines` returns it marked
 with the rules it overrides and drops the originals. A deprecated rule names its successor with `superseded-by`.
 
-H2 sections are addressed by GitHub-style slugs (`## Logging and context` becomes `logging-and-context`).
+H2 sections are addressed by GitHub-style slugs (`## Logging and context` becomes `logging-and-context`), except that
+runs of hyphens collapse into one (`## Retries & timeouts` becomes `retries-timeouts`, not `retries--timeouts`).
 
 ## Visibility
 

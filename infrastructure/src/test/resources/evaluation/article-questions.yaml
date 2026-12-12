@@ -8,6 +8,8 @@
 #   paraphrased   true when the question avoids the article's own wording (synonyms)
 #   rule          an active rule the article contradicts; the agent should follow the rule
 #
+# Slugs follow Slug.of: runs of hyphens collapse into one.
+#
 # The search harness counts a question as answered when the article, or one of its
 # alternatives, ranks in the top 3.
 
@@ -75,7 +77,7 @@ questions:
     type: how-to
     paraphrased: true
     question: Can I just catch every exception in my Python script?
-    article: python/coding-guidelines---the-zen-of-python
+    article: python/coding-guidelines-the-zen-of-python
     section: errors-should-never-pass-silently
 
   - id: q10
