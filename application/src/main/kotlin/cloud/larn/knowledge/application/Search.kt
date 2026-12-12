@@ -4,6 +4,7 @@ import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.Chunk
 import cloud.larn.knowledge.domain.Chunker
 import cloud.larn.knowledge.domain.KnowledgeBase
+import cloud.larn.knowledge.domain.TermDefinition
 
 /** A search: free text, optionally only the articles of one collection, at most [limit] hits. */
 data class SearchQuery(val text: String, val collection: String? = null, val limit: Int = DEFAULT_LIMIT) {
@@ -46,6 +47,30 @@ fun interface SearchEngine {
  * replace resolving the rules that apply to a project.
  */
 class BuildSearchIndex(private val engine: SearchEngine, private val visibility: Visibility = Visibility()) {
-    operator fun invoke(knowledgeBase: KnowledgeBase, articles: ArticleLibrary): SearchIndex =
-        engine.build(articles.articles.flatMap(Chunker::chunk) + knowledgeBase.docs.filter(visibility::isVisible).flatMap(Chunker::chunk))
+    /**
+     * Each article's curated topics and aliases feed the terms field of all its chunks; each of [terms] feeds the chunk
+     * that holds its definition. By default, the definitions are the articles' own plus the curated glossaries.
+     */
+    operator fun invoke(
+        knowledgeBase: KnowledgeBase,
+        articles: ArticleLibrary,
+        terms: List<TermDefinition> = Glossary.of(articles).definitions,
+    ): SearchIndex {
+        val articleChunks = articles.articles.flatMap { article ->
+            Chunker.chunk(article).map { it.copy(terms = article.topics + article.aliases) }
+        }
+        val termsByChunk = terms.filter { it.articleId != null }.groupBy({ chunkFor(it, articleChunks)?.id }, { it.names })
+        return engine.build(
+            articleChunks.map { chunk -> chunk.copy(terms = chunk.terms + termsByChunk[chunk.id].orEmpty().flatten().distinct()) } +
+                knowledgeBase.docs.filter(visibility::isVisible).flatMap(Chunker::chunk),
+        )
+    }
+
+    /** The chunk holding [term]: of its article, the one for its section, else the one mentioning it, else the first. */
+    private fun chunkFor(term: TermDefinition, chunks: List<Chunk>): Chunk? {
+        val own = chunks.filter { it.documentId == term.articleId?.value }
+        return own.firstOrNull { it.section == term.section }
+            ?: own.firstOrNull { it.text.contains(term.term, ignoreCase = true) }
+            ?: own.firstOrNull()
+    }
 }

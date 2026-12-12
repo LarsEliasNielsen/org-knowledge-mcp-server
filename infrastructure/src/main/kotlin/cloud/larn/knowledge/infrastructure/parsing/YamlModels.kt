@@ -39,4 +39,25 @@ internal data class CollectionYaml(
     val title: String? = null,
     val owner: String? = null,
     val description: String? = null,
+    /** Curated metadata per article, keyed by the article's id within the collection (`payments/cut-off-times`). */
+    val articles: Map<String, ArticleCatalogueYaml> = emptyMap(),
+    val glossary: List<GlossaryEntryYaml> = emptyList(),
+)
+
+/** Topics and aliases indexed with one article, so a search using them finds it. */
+@Serializable
+internal data class ArticleCatalogueYaml(
+    val topics: List<String> = emptyList(),
+    val aliases: List<String> = emptyList(),
+)
+
+/** A curated definition. [article] (an id within the collection) and [section] point to where it is explained. */
+@Serializable
+internal data class GlossaryEntryYaml(
+    val term: String,
+    val definition: String,
+    val expansion: String? = null,
+    val aliases: List<String> = emptyList(),
+    val article: String? = null,
+    val section: String? = null,
 )

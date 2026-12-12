@@ -50,3 +50,11 @@ fields weighted title over headings over curated terms over body, English stop w
 `BuildSearchIndex` builds it once at startup, beside the knowledge base, from every article and the prose of every
 visible knowledge document: one index, one search entry point, while `get_guidelines` stays authoritative for rules.
 Lucene remains an option behind the same port; `SearchIndexContract` is the test suite any engine must pass.
+
+`TermExtractor` in `domain` takes the definitions already written in articles: rows of glossary tables (headed
+`Term`/`Acronym` and `Definition`/`Meaning`/`Expansion`), bold lead terms (`**SLO**: …`), acronym expansions written
+either way round (`Service Level Objective (SLO)`, `SLO (Service Level Objective)`, checked against the initials),
+and H2 or H3 headings that name a thing whose first sentence defines it. Code is never read. Each definition keeps
+its article and section, and its names feed the terms field of the chunk that holds it, next to the topics and aliases
+curated in `_collection.yaml`. The terms field has no length normalisation: a glossary chunk holding fifty terms
+matches one of them as strongly as a chunk holding one.

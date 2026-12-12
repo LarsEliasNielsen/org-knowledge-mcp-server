@@ -2,6 +2,7 @@ package cloud.larn.knowledge.server
 
 import cloud.larn.knowledge.application.ArticleRepository
 import cloud.larn.knowledge.application.ArticleValidationResult
+import cloud.larn.knowledge.application.Glossary
 import cloud.larn.knowledge.application.ValidateArticles
 import cloud.larn.knowledge.application.ValidateKnowledgeBase
 import cloud.larn.knowledge.application.ValidationResult
@@ -78,6 +79,9 @@ object McpTestSupport {
             is ValidationResult.Invalid -> error("Bundled knowledge base is invalid:\n" + result.errors.joinToString("\n"))
         }
     }
+
+    /** The definitions the server builds from the bundled articles. */
+    val bundledGlossary: Glossary by lazy { Glossary.of(bundledArticles.current()) }
 
     val CallToolResult.text: String get() = content.filterIsInstance<TextContent>().joinToString("\n") { it.text }
 }

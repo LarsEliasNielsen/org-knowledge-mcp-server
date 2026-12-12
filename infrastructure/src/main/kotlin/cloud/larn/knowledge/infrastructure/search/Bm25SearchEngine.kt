@@ -95,7 +95,7 @@ class Bm25SearchEngine(
         val DEFAULT_FIELDS = listOf(
             FieldWeight(Field.TITLE, boost = 3.0, lengthNormalisation = 0.5),
             FieldWeight(Field.HEADINGS, boost = 2.5, lengthNormalisation = 0.5),
-            FieldWeight(Field.TERMS, boost = 2.0, lengthNormalisation = 0.5),
+            FieldWeight(Field.TERMS, boost = 2.0, lengthNormalisation = 0.0),
             FieldWeight(Field.BODY, boost = 1.0, lengthNormalisation = 0.75),
         )
     }

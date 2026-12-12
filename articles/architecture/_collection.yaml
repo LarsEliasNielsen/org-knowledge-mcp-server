@@ -1,3 +1,59 @@
 title: Architecture
 owner: architecture-board
 description: Architecture patterns and decisions for our services - layering, modules, events and APIs.
+
+articles:
+  api-versioning-and-deprecation:
+    topics: [breaking API changes, retiring an old endpoint, sunset header]
+    aliases: [API lifecycle, endpoint deprecation]
+  architecture-decision-records:
+    topics: [recording why we chose a design, decision log]
+    aliases: [ADR, design decision record]
+  cqrs-and-read-models:
+    topics: [separate read and write models, query projections, eventual consistency]
+    aliases: [CQRS, projections]
+  clean-architecture-invariants:
+    topics: [layering rules enforced in tests, what the domain may depend on]
+    aliases: [architecture rules]
+  clean-architecture:
+    topics: [layers and dependencies, ports and adapters, where code belongs]
+    aliases: [hexagonal architecture, onion architecture]
+  modular-monolith-and-module-boundaries:
+    topics: [splitting a service into modules, module dependencies, when to extract a service]
+    aliases: [modulith, module boundaries]
+  stateless-services:
+    topics: [horizontal scaling, where to keep session state, running several instances]
+    aliases: [shared-nothing services]
+  transactional-outbox:
+    topics: [publishing events reliably, saving and publishing atomically, dual write]
+    aliases: [outbox pattern]
+
+glossary:
+  - term: CDC
+    expansion: Change Data Capture
+    definition: Reading a database's transaction log to turn committed changes into events, one way to relay outbox rows.
+    article: transactional-outbox
+    section: change-data-capture
+  - term: HTTP
+    expansion: Hypertext Transfer Protocol
+    definition: The request and response protocol web APIs use, with methods such as GET and POST and status codes such as 404.
+    article: api-versioning-and-deprecation
+  - term: RFC
+    expansion: Request for Comments
+    definition: A numbered internet standard published by the IETF, such as the one defining the Sunset HTTP header.
+    article: api-versioning-and-deprecation
+  - term: URL
+    expansion: Uniform Resource Locator
+    definition: The address of a resource on the web; API versions can appear in it, as in /v2/invoices.
+    article: api-versioning-and-deprecation
+  - term: UUID
+    expansion: Universally Unique Identifier
+    definition: A 128-bit identifier that can be generated anywhere without coordination, used for entity and event ids.
+    article: clean-architecture-invariants
+  - term: SQL
+    expansion: Structured Query Language
+    definition: The language for querying and changing relational databases.
+    article: clean-architecture
+  - term: PDF
+    expansion: Portable Document Format
+    definition: A fixed-layout document format; invoices are rendered as PDFs.

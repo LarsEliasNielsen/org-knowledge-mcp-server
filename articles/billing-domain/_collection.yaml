@@ -1,3 +1,46 @@
 title: Billing domain
 owner: billing-team
 description: How usage-based billing works, from usage events to invoices, payments and payouts. Fictional example domain.
+
+articles:
+  billing-glossary:
+    topics: [billing vocabulary, what a billing term means, payment acronyms]
+    aliases: [billing terms, billing dictionary]
+  invoicing-lifecycle:
+    topics: [invoice states, correcting a sent invoice, unpaid invoices]
+    aliases: [invoice status, invoice workflow]
+  pricing-models:
+    topics: [how usage becomes a price, why more usage can lower the bill, plan changes mid-period, minimum commitments]
+    aliases: [price plans, tariffs]
+  usage-ingestion:
+    topics: [sending usage events, duplicate usage events, usage after the period closed]
+    aliases: [usage API, metering]
+  payments/cut-off-times:
+    topics: [which settlement day a payment belongs to, daylight saving and settlement]
+    aliases: [cutoff, closing time]
+  payments/payment-failures-and-retries:
+    topics: [declined card payments, retrying a failed charge, stolen or lost cards]
+    aliases: [payment declines, failed payments]
+  payments/settlement-and-payouts:
+    topics: [when money reaches our bank account, matching payouts to payments]
+    aliases: [payout reconciliation, bank transfers]
+
+glossary:
+  - term: EU
+    expansion: European Union
+    definition: The union of European member states whose rules, such as strong customer authentication, apply to card payments.
+    article: billing-glossary
+    section: acronyms
+  - term: GB
+    expansion: gigabyte
+    definition: A unit of storage, about one billion bytes; storage usage is metered per GB-hour.
+    article: billing-glossary
+    section: usage-and-rating
+  - term: ASCII
+    expansion: American Standard Code for Information Interchange
+    definition: The basic 128-character set of English letters, digits and symbols; usage event fields are limited to it.
+    article: usage-ingestion
+  - term: SDK
+    expansion: Software Development Kit
+    definition: A library a provider offers for calling its API, such as the PSP's client library.
+    article: payments/payment-failures-and-retries

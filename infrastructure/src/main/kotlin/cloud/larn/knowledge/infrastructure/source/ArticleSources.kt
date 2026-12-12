@@ -5,7 +5,10 @@ import cloud.larn.knowledge.application.ArticleSource
 import cloud.larn.knowledge.application.KnowledgeError
 import cloud.larn.knowledge.domain.Article
 import cloud.larn.knowledge.domain.ArticleCollection
+import cloud.larn.knowledge.domain.ArticleId
 import cloud.larn.knowledge.domain.Slug
+import cloud.larn.knowledge.domain.TermDefinition
+import cloud.larn.knowledge.domain.TermOrigin
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParseResult
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParser
 import cloud.larn.knowledge.infrastructure.parsing.ArticleSafeguards
@@ -28,8 +31,8 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readBytes
-import kotlin.text.Charsets.UTF_8
 import kotlin.streams.asSequence
+import kotlin.text.Charsets.UTF_8
 
 /** A file under the articles root: its relative path, when it last changed, and how to read its bytes. */
 internal class ArticleFile(val path: String, val lastChanged: LocalDate?, val read: () -> ByteArray)
@@ -70,6 +73,7 @@ object ArticleFiles {
         val folders = mutableMapOf<String, String>()
         val errors = mutableListOf<KnowledgeError>()
         val warnings = mutableListOf<KnowledgeError>()
+        val catalogues = mutableMapOf<String, Pair<String, CollectionYaml>>()
 
         /** The text that passed the safeguards, or null when they found a hard error. */
         fun safe(file: ArticleFile, text: String, markdown: Boolean): String? {
@@ -82,9 +86,10 @@ object ArticleFiles {
         files.sortedBy { it.path }.forEach { file ->
             when {
                 isCollectionFile(file.path) -> text(file, errors, allowEmpty = true)?.let { safe(file, it, markdown = false) }?.let { text ->
-                    collection(file, text, errors)?.let { (folder, collection) ->
+                    collection(file, text, errors)?.let { (folder, collection, yaml) ->
                         written[collection.name] = collection
                         folders[collection.name] = folder
+                        catalogues[collection.name] = file.path to yaml
                     }
                 }
                 isArticle(file.path) -> text(file, errors, allowEmpty = false)?.let { safe(file, it, markdown = true) }?.let { text ->
@@ -100,7 +105,10 @@ object ArticleFiles {
             }
         }
 
-        val collections = folders.map { (name, folder) -> written[name] ?: ArticleCollection(name, titleFromName(folder)) }
+        val collections = folders.map { (name, folder) ->
+            val collection = written[name] ?: ArticleCollection(name, titleFromName(folder))
+            catalogues[name]?.let { (path, yaml) -> catalogue(collection, path, yaml, articles, warnings) } ?: collection
+        }
         return ArticleLoad(articles, collections.sortedBy { it.name }, errors, warnings)
     }
 
@@ -125,7 +133,7 @@ object ArticleFiles {
         return text
     }
 
-    private fun collection(file: ArticleFile, text: String, errors: MutableList<KnowledgeError>): Pair<String, ArticleCollection>? {
+    private fun collection(file: ArticleFile, text: String, errors: MutableList<KnowledgeError>): Triple<String, ArticleCollection, CollectionYaml>? {
         val folder = file.path.substringBefore('/')
         val name = Slug.of(folder).value
         val written = try {
@@ -134,13 +142,75 @@ object ArticleFiles {
             errors += KnowledgeError(file.path, e.line, "Collection file: ${e.message}")
             return null
         }
-        return folder to ArticleCollection(
+        val blank = written.glossary.withIndex().filter { (_, entry) -> entry.term.isBlank() || entry.definition.isBlank() }
+        if (blank.isNotEmpty()) {
+            blank.forEach { (index, _) -> errors += KnowledgeError(file.path, null, "Collection file: glossary entry ${index + 1} needs a term and a definition") }
+            return null
+        }
+        val collection = ArticleCollection(
             name = name,
             title = written.title?.trim()?.ifEmpty { null } ?: titleFromName(folder),
             owner = written.owner?.trim()?.ifEmpty { null },
             description = written.description?.trim()?.ifEmpty { null },
         )
+        return Triple(folder, collection, written)
     }
+
+    /**
+     * Applies a collection file's curated metadata: topics and aliases onto its articles (replacing them in
+     * [articles]), glossary entries onto the collection. An entry naming an article or section that does not exist is
+     * a warning, since a re-export can rename pages: the topics are dropped, a glossary entry is kept without the link.
+     */
+    private fun catalogue(
+        collection: ArticleCollection,
+        path: String,
+        yaml: CollectionYaml,
+        articles: MutableList<Article>,
+        warnings: MutableList<KnowledgeError>,
+    ): ArticleCollection {
+        fun find(key: String): Int? {
+            val id = ArticleId.fromPath("${collection.name}/${key.trim().removeSuffix(".md")}.md")
+            return articles.indexOfFirst { it.id == id }.takeIf { it >= 0 }
+        }
+
+        yaml.articles.forEach { (key, entry) ->
+            val index = find(key)
+            if (index == null) {
+                warnings += KnowledgeError(path, null, "Unknown article '$key' in articles: its topics and aliases are not used")
+            } else {
+                articles[index] = articles[index].copy(topics = clean(entry.topics), aliases = clean(entry.aliases))
+            }
+        }
+
+        val glossary = yaml.glossary.map { entry ->
+            val article = entry.article?.let { key ->
+                find(key)?.let(articles::get).also {
+                    if (it == null) warnings += KnowledgeError(path, null, "Unknown article '$key' for glossary term '${entry.term}'")
+                }
+            }
+            val section = entry.section?.let { wanted ->
+                article?.let { found ->
+                    (found.section(Slug(wanted.trim())) ?: found.section(Slug.of(wanted)))?.slug.also {
+                        if (it == null) warnings += KnowledgeError(path, null, "Unknown section '$wanted' in ${found.id} for glossary term '${entry.term}'")
+                    }
+                }
+            }
+            TermDefinition(
+                term = entry.term.trim(),
+                definition = entry.definition.trim(),
+                expansion = entry.expansion?.trim()?.ifEmpty { null },
+                aliases = clean(entry.aliases),
+                origin = TermOrigin.CURATED,
+                articleId = article?.id,
+                section = section ?: article?.sections?.firstOrNull()?.slug,
+                collection = collection.name,
+                sourcePath = path,
+            )
+        }
+        return collection.copy(glossary = glossary)
+    }
+
+    private fun clean(values: List<String>) = values.map(String::trim).filter(String::isNotEmpty).distinct()
 }
 
 /**

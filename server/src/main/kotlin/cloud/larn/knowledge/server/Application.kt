@@ -2,6 +2,7 @@ package cloud.larn.knowledge.server
 
 import cloud.larn.knowledge.application.ArticleRepository
 import cloud.larn.knowledge.application.BuildSearchIndex
+import cloud.larn.knowledge.application.Glossary
 import cloud.larn.knowledge.application.KnowledgeRepository
 import cloud.larn.knowledge.application.Visibility
 import cloud.larn.knowledge.domain.ArticleLibrary
@@ -38,9 +39,13 @@ fun Application.configureServer(
 ) {
     val visibility = Visibility(includeDrafts = config.includeDrafts)
     val started = System.nanoTime()
-    val search = BuildSearchIndex(Bm25SearchEngine(), visibility)(knowledge.current(), articles.current())
-    log.info("Indexed ${search.size} chunks for search in ${(System.nanoTime() - started) / 1_000_000} ms")
-    val tools = KnowledgeTools(knowledge, visibility, articles, search)
+    val glossary = Glossary.of(articles.current())
+    val search = BuildSearchIndex(Bm25SearchEngine(), visibility)(knowledge.current(), articles.current(), glossary.definitions)
+    log.info(
+        "Indexed ${search.size} chunks and ${glossary.definitions.size} term definitions in " +
+            "${(System.nanoTime() - started) / 1_000_000} ms",
+    )
+    val tools = KnowledgeTools(knowledge, visibility, articles, search, glossary)
     routing {
         healthRoute(buildInfo)
     }
