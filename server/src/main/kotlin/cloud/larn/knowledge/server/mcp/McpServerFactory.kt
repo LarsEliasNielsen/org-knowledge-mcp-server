@@ -14,6 +14,7 @@ import cloud.larn.knowledge.server.mcp.tools.GetArticleTool
 import cloud.larn.knowledge.server.mcp.tools.GetDocTool
 import cloud.larn.knowledge.server.mcp.tools.GetGuidelinesTool
 import cloud.larn.knowledge.server.mcp.tools.ListDocsTool
+import cloud.larn.knowledge.server.mcp.tools.SearchDocsTool
 import cloud.larn.knowledge.server.mcp.tools.ServerInfoTool
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
@@ -31,6 +32,7 @@ class KnowledgeTools(
     val getDoc = GetDocTool(GetDoc(knowledge, visibility))
     val getGuidelines = GetGuidelinesTool(GetGuidelines(knowledge, visibility))
     val getArticle = GetArticleTool(GetArticle(articles))
+    val searchDocs = SearchDocsTool(search, ListArticles(articles))
 }
 
 /** Builds the MCP server. Runs per request under the stateless transport, so it must stay cheap. */
@@ -47,5 +49,6 @@ fun createMcpServer(buildInfo: BuildInfo, knowledge: KnowledgeRepository, tools:
     server.addTool(tools.getDoc.definition) { tools.getDoc.call(it.arguments) }
     server.addTool(tools.getGuidelines.definition) { tools.getGuidelines.call(it.arguments) }
     server.addTool(tools.getArticle.definition) { tools.getArticle.call(it.arguments) }
+    server.addTool(tools.searchDocs.definition) { tools.searchDocs.call(it.arguments) }
     return server
 }

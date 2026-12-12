@@ -37,7 +37,8 @@ All tools are read-only.
 | `list_docs` | The catalogue of documents and articles with summaries, optionally filtered by kind (`article` for articles only), owner and article collection. |
 | `get_doc` | One document's Markdown, or one H2 section of it. |
 | `get_article` | One documentation article from `articles/`, or one section of it at any heading level, with its outline, collection, last-changed date and source path. Wrapped in a delimiter that labels it as reference material. |
-| `server_info` | Server name, content version (git SHA), knowledge base size, article count and the article warnings found at load. |
+| `search_docs` | Articles and knowledge-document prose ranked for a topic, as sections with a highlighted snippet, optionally limited to one collection. Each hit says whether it is an article (background) or a rule document, and how to read it in full. |
+| `server_info` | Server name, content version (git SHA), knowledge base size, article count, search chunk count and the article warnings found at load. |
 
 Each tool returns Markdown for the model plus structured JSON for clients. The server runs over stateless Streamable
 HTTP at `/mcp`. `GET /health` serves health checks.

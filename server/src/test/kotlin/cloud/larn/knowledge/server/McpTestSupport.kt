@@ -8,6 +8,7 @@ import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.KnowledgeBase
 import cloud.larn.knowledge.infrastructure.source.ClasspathArticleSource
+import cloud.larn.knowledge.infrastructure.source.ClasspathKnowledgeSource
 import cloud.larn.knowledge.infrastructure.source.FileSystemKnowledgeSource
 import cloud.larn.knowledge.infrastructure.source.InMemoryArticleRepository
 import cloud.larn.knowledge.infrastructure.source.InMemoryKnowledgeRepository
@@ -67,6 +68,14 @@ object McpTestSupport {
         when (val result = ValidateArticles(ClasspathArticleSource())()) {
             is ArticleValidationResult.Valid -> InMemoryArticleRepository(result.library, result.warnings)
             is ArticleValidationResult.Invalid -> error("Bundled articles are invalid:\n" + result.errors.joinToString("\n"))
+        }
+    }
+
+    /** The repo's knowledge/ as bundled into the server. */
+    val bundledKnowledgeBase: KnowledgeBase by lazy {
+        when (val result = ValidateKnowledgeBase(ClasspathKnowledgeSource())()) {
+            is ValidationResult.Valid -> result.knowledgeBase
+            is ValidationResult.Invalid -> error("Bundled knowledge base is invalid:\n" + result.errors.joinToString("\n"))
         }
     }
 
