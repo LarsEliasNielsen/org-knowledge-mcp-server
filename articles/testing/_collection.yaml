@@ -7,7 +7,7 @@ articles:
     topics: [testing an API between teams, consumer-driven contracts]
     aliases: [Pact, contract tests]
   flaky-tests:
-    topics: [tests that fail randomly, time-dependent tests, quarantining a test]
+    topics: [tests that fail randomly, tests failing on certain days or dates, time-dependent tests, quarantining a test]
     aliases: [intermittent test failures, unstable tests]
   property-based-testing:
     topics: [generating test inputs, testing invariants]

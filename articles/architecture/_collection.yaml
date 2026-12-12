@@ -7,7 +7,7 @@ articles:
     topics: [breaking API changes, retiring an old endpoint, sunset header]
     aliases: [API lifecycle, endpoint deprecation]
   architecture-decision-records:
-    topics: [recording why we chose a design, decision log]
+    topics: [recording why we chose a design, writing down why we picked a technology, decision log]
     aliases: [ADR, design decision record]
   cqrs-and-read-models:
     topics: [separate read and write models, query projections, eventual consistency]
