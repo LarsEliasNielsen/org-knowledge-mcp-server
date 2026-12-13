@@ -89,4 +89,12 @@ class ValidateArticlesTest {
     fun `external, absolute and non-article links are not checked`() {
         linkWarnings("https://example.com/a.md", "mailto:team@example.com", "/docs/a.md", "images/flow.png", "notes.txt").shouldBeEmpty()
     }
+
+    @Test
+    fun `a link with a bare percent sign is a warning, not a crash`() {
+        linkWarnings("50%-off.md", "#100%") shouldContainExactlyInAnyOrder listOf(
+            "Broken link '50%-off.md': no article at python/50%-off.md",
+            "Broken link '#100%': python/page.md has no heading '#100%'",
+        )
+    }
 }

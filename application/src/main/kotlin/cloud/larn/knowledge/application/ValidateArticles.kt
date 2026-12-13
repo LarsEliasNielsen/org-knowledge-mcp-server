@@ -74,7 +74,12 @@ class ValidateArticles(private val source: ArticleSource) {
         }
     }
 
-    private fun decode(text: String): String = URLDecoder.decode(text.replace("+", "%2B"), UTF_8)
+    /** Percent-decodes a link part; a bare `%` that starts no escape is taken literally. */
+    private fun decode(text: String): String = try {
+        URLDecoder.decode(text.replace("+", "%2B"), UTF_8)
+    } catch (_: IllegalArgumentException) {
+        text
+    }
 
     /** Resolves [relative] against the folder of [from]; null when it climbs above the root. */
     private fun resolve(from: String, relative: String): String? {
