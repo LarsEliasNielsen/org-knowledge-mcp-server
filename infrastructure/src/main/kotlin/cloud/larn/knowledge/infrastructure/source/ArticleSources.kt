@@ -15,6 +15,7 @@ import cloud.larn.knowledge.infrastructure.parsing.ArticleSafeguards
 import cloud.larn.knowledge.infrastructure.parsing.CollectionYaml
 import cloud.larn.knowledge.infrastructure.parsing.RulePath
 import cloud.larn.knowledge.infrastructure.parsing.titleFromName
+import com.charleskorn.kaml.EmptyYamlDocumentException
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import com.charleskorn.kaml.YamlException
@@ -138,6 +139,9 @@ object ArticleFiles {
         val name = Slug.of(folder).value
         val written = try {
             yaml.decodeFromString(CollectionYaml.serializer(), text.ifBlank { "{}" })
+        } catch (_: EmptyYamlDocumentException) {
+            // Only comments: every key is optional, so this is the same as an empty file.
+            CollectionYaml()
         } catch (e: YamlException) {
             errors += ContentError(file.path, e.line, "Collection file: ${e.message}")
             return null

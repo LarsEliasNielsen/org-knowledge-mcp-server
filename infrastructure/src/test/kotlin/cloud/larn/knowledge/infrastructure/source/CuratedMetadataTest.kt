@@ -132,4 +132,14 @@ class CuratedMetadataTest {
         billing("articles:\n  refunds:\n    tags: [x]\n")
         FileSystemArticleSource(root).load().errors.single().message shouldContain "tags"
     }
+
+    @Test
+    fun `a collection file with only comments is like an empty one`() {
+        billing("# Metadata for this collection, see articles/README.md\n")
+
+        val load = FileSystemArticleSource(root).load()
+
+        load.errors.shouldBeEmpty()
+        load.collections.single().title shouldBe "Billing"
+    }
 }
