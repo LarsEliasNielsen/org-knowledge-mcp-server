@@ -8,6 +8,7 @@ import cloud.larn.knowledge.application.RuleRepository
 import cloud.larn.knowledge.application.ValidateRuleBase
 import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.application.Visibility
+import cloud.larn.knowledge.domain.ArticleId
 import cloud.larn.knowledge.domain.Chunk
 import cloud.larn.knowledge.domain.ChunkSource
 import cloud.larn.knowledge.domain.Chunker
@@ -49,12 +50,25 @@ class ChunkContentTest {
             when {
                 Chunker.tokens(chunk.text) > Chunker.MAX_TOKENS -> "${chunk.id}: ${Chunker.tokens(chunk.text)} tokens"
                 chunk.headingPath.isEmpty() -> "${chunk.id}: no heading path"
-                // Only a top-level chunk, with no parent to merge into, may stay under the minimum.
-                chunk in small && chunk.headingPath.size > 1 -> "${chunk.id}: ${Chunker.tokens(chunk.text)} tokens"
+                // Only a chunk with no parent chunk to merge into may stay under the minimum.
+                chunk in small && hasParent(chunk) -> "${chunk.id}: ${Chunker.tokens(chunk.text)} tokens"
                 !resolves -> "${chunk.id}: section '$section' does not resolve"
                 else -> null
             }
         }
         problems.shouldBeEmpty()
+    }
+
+    /**
+     * Whether [chunk]'s section sits under another heading it could have merged into. In an article, that is an
+     * earlier section at a shallower level; in a rule document, a heading path below the title.
+     */
+    private fun hasParent(chunk: Chunk): Boolean = when (chunk.source) {
+        ChunkSource.RULE_DOCUMENT -> chunk.headingPath.size > 1
+        ChunkSource.ARTICLE -> {
+            val sections = bundledArticles.current().article(ArticleId(chunk.documentId))?.sections.orEmpty()
+            val index = sections.indexOfFirst { it.slug == chunk.section }
+            index > 0 && sections.take(index).any { it.level in 1 until sections[index].level }
+        }
     }
 }

@@ -47,7 +47,7 @@ part in layering or change what `get_guidelines` returns.
 
 Search works on chunks, not whole documents. `Chunker` in `domain` splits every article, and the prose of every
 visible rule document, at H1 to H4 headings, with rule blocks left out. A chunk under 200 tokens merges into its
-parent section when the result stays under 1,500 tokens; a chunk over 1,500 tokens splits at paragraph breaks, keeping
+parent section when the result stays under 1,500 tokens, never into a sibling, so its section always holds its text; a chunk over 1,500 tokens splits at paragraph breaks, keeping
 code blocks whole. Tokens are approximated as four characters each. Every chunk keeps its heading path and the section
 `get_article` or `get_doc` returns for it: any heading for an article, the enclosing H2 for a rule document.
 

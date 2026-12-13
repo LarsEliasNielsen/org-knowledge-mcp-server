@@ -28,8 +28,8 @@ data class Chunk(
 
 /**
  * Splits articles and rule documents into [Chunk]s at H1 to H4 headings. Deeper headings stay in their section's
- * text. A chunk under [MIN_TOKENS] merges into its parent section when the result stays within [MAX_TOKENS] (or into
- * the previous top-level chunk when it has no parent); a chunk over [MAX_TOKENS] is split at paragraph breaks, then
+ * text. A chunk under [MIN_TOKENS] merges into its parent section when the result stays within [MAX_TOKENS] (or, with
+ * no parent, into text above every heading, which maps to the whole document); a chunk over [MAX_TOKENS] is split at paragraph breaks, then
  * at line breaks, then between words. Tokens are approximated as four characters each, with no tokenizer dependency.
  */
 object Chunker {
@@ -62,13 +62,13 @@ object Chunker {
 
     /**
      * The prose of a rule document, rule blocks left out. Each chunk maps to the H2 section that holds it, the
-     * unit `get_doc` returns; text above the first H2 maps to the whole document.
+     * unit `get_doc` returns; text above the first H2 maps to the whole document. Section boundaries come from the
+     * parser's sections, so every H2 it recognises (underlined ones included) starts one.
      */
     fun chunk(doc: RuleDoc): List<Chunk> {
         val lines = doc.markdown.split('\n')
         val segments = mutableListOf<Segment>()
         val path = ArrayDeque<Pair<Int, String>>()
-        var h2 = -1
         var start = 0
         var current = Segment(0, listOf(doc.title), null, "")
 
@@ -77,21 +77,45 @@ object Chunker {
             if (text.isNotBlank() || current.level > 0) segments += current.copy(text = text)
         }
 
-        headings(lines).forEach { (index, level, heading) ->
+        fun open(index: Int, level: Int, heading: String, section: Slug?) {
             close(index)
-            if (level == 2) h2++
             while (path.lastOrNull()?.let { it.first >= level } == true) path.removeLast()
             path.addLast(level to heading)
-            val section = if (h2 >= 0 && level >= 2) doc.sections.getOrNull(h2)?.slug else null
-            val headingPath = (listOf(doc.title) + path.filter { it.first > 1 }.map { it.second })
-            current = Segment(level, headingPath, section, "")
+            current = Segment(level, listOf(doc.title) + path.filter { it.first > 1 }.map { it.second }, section, "")
             start = index
         }
+
+        val sectionStarts = sectionLines(doc)
+        val starts = sectionStarts.keys.sorted()
+        val subHeadings = headings(lines).filter { (index, level, _) -> index !in sectionStarts && level != 2 }
+        (starts.map { it to null } + subHeadings.map { it.first to it })
+            .sortedBy { it.first }
+            .forEach { (index, heading) ->
+                val section = sectionStarts[index]
+                if (section != null) {
+                    open(index, 2, section.heading, section.slug)
+                } else if (heading != null) {
+                    // A deeper heading belongs to the section it sits in, or to the whole document above the first.
+                    val holder = starts.lastOrNull { it < index }?.let { sectionStarts.getValue(it).slug }
+                    open(index, heading.second, heading.third, holder)
+                }
+            }
         close(lines.size)
 
         return build(segments) { n, segment, text ->
             Chunk("${doc.id}#$n", ChunkSource.RULE_DOCUMENT, doc.id.value, doc.title, segment.path, segment.section, text, null, doc.sourcePath)
         }
+    }
+
+    /** The body line index where each of [doc]'s sections starts, found from its verbatim Markdown. */
+    private fun sectionLines(doc: RuleDoc): Map<Int, Section> {
+        var from = 0
+        return doc.sections.mapNotNull { section ->
+            val offset = doc.markdown.indexOf(section.markdown, from).takeIf { it >= 0 && section.markdown.isNotEmpty() }
+                ?: return@mapNotNull null
+            from = offset + section.markdown.length
+            doc.markdown.substring(0, offset).count { it == '\n' } to section
+        }.toMap()
     }
 
     /** One heading's own text, before the next heading at any outline level. Level 0 is text above every heading. */
@@ -137,7 +161,9 @@ object Chunker {
         val kept = mutableListOf<Node>()
         children.forEach { child ->
             child.kept += mergeInto(child, child.children)
-            val target = parent ?: kept.lastOrNull()
+            // Without a parent, only text above every heading takes a merge: it maps to the whole document, which
+            // holds the merged text. Any other sibling would name a section that does not.
+            val target = parent ?: kept.lastOrNull()?.takeIf { it.segment.section == null }
             val combined = target?.let { join(it.text, child.text) }
             if (target != null && combined != null && tokens(child.text) < MIN_TOKENS && tokens(combined) <= MAX_TOKENS) {
                 target.text = combined
@@ -237,19 +263,18 @@ object Chunker {
         if (from >= until) return ""
         var slice = lines.subList(from.coerceAtLeast(0), until.coerceAtMost(lines.size))
         if (dropRuleBlocks) {
-            var inRule = false
+            var ruleFence: String? = null
             slice = slice.filter { line ->
-                when {
-                    inRule -> {
-                        if (FENCE.containsMatchIn(line)) inRule = false
-                        false
-                    }
-                    RULE_FENCE.matches(line) -> {
-                        inRule = true
-                        false
-                    }
-                    else -> true
+                val open = ruleFence
+                if (open != null) {
+                    // Inside a rule block, which only a closing fence of the same character and at least its length ends.
+                    val marker = FENCE.find(line)?.groupValues?.get(1)
+                    if (marker != null && marker[0] == open[0] && marker.length >= open.length && line.trim() == marker) ruleFence = null
+                    return@filter false
                 }
+                val opening = RULE_FENCE.matchEntire(line) ?: return@filter true
+                ruleFence = opening.groupValues[1]
+                false
             }
         }
         return slice.dropWhile(String::isBlank).dropLastWhile(String::isBlank).joinToString("\n")
@@ -262,7 +287,7 @@ object Chunker {
         .trim()
 
     private val FENCE = Regex("^ {0,3}(`{3,}|~{3,})")
-    private val RULE_FENCE = Regex("^ {0,3}```+\\s*rule\\s*$")
+    private val RULE_FENCE = Regex("^ {0,3}(`{3,}|~{3,})\\s*rule\\s*$")
     private val HEADING = Regex("^ {0,3}(#{1,4})\\s+(.*?)(\\s+#+)?\\s*$")
     private val LINK = Regex("\\[([^]]*)]\\([^)]*\\)")
     private val INLINE_MARKUP = Regex("[`*_]")

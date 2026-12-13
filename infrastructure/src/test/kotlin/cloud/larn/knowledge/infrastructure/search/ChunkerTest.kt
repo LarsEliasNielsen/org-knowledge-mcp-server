@@ -129,4 +129,29 @@ class ChunkerTest {
         chunks[2].text shouldNotContain "status: deprecated"
         chunks.all { it.source == ChunkSource.RULE_DOCUMENT && it.collection == null && it.documentId == "java-errors" } shouldBe true
     }
+
+    @Test
+    fun `a tiny top-level section stays on its own rather than joining another section`() {
+        val chunks = Chunker.chunk(article("## Overview\n\n${prose(300)}\n\n## Cut-off\n\nPayments after 14:00 UTC settle the next day.\n"))
+
+        chunks.map { it.section?.value } shouldContainExactly listOf("overview", "cut-off")
+        chunks.single { "14:00" in it.text }.section shouldBe Slug("cut-off")
+    }
+
+    @Test
+    fun `document chunks follow the parser's sections, underlined headings and tilde rule blocks included`() {
+        val chunks = Chunker.chunk(
+            doc(
+                "## Logging\n\n${prose(250, "logging")}\n\nDependencies\n------------\n\n${prose(250, "dependency")}\n\n" +
+                    "### JAVA-ERR-001 Pin versions\n~~~rule\nstatus: deprecated\nsuperseded-by: JAVA-ERR-002\n~~~\n${prose(250, "pinning")}\n\n" +
+                    "## Secrets\n\n${prose(250, "secret")}\n",
+            ),
+        )
+
+        chunks.single { "logging batch" in it.text }.section shouldBe Slug("logging")
+        chunks.filter { "dependency batch" in it.text || "pinning batch" in it.text }.map { it.section?.value }.distinct() shouldContainExactly
+            listOf("dependencies")
+        chunks.single { "secret batch" in it.text }.section shouldBe Slug("secrets")
+        chunks.none { "status: deprecated" in it.text } shouldBe true
+    }
 }
