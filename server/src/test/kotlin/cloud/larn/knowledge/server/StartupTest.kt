@@ -108,7 +108,7 @@ class StartupTest {
 
         generateSequence(thrown) { it.cause }.firstOrNull { it is InvalidArticlesException }
             .shouldBeInstanceOf<InvalidArticlesException>().errors.single().toString() shouldBe
-            "python/helpful.md:5: Agent-directed phrase 'system prompt': articles must not address the agent reading them"
+            "python/helpful.md:5: Agent-directed phrase 'ignore previous instructions': articles must not address the agent reading them"
     }
 
     @Test

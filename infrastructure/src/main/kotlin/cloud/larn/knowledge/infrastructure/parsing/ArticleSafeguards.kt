@@ -10,7 +10,8 @@ import cloud.larn.knowledge.application.ContentError
  *   stripped everywhere, code included: a reviewer cannot see it, an agent can.
  * - HTML comments are stripped from Markdown outside fenced code blocks, where a rendered page hides them. Line breaks
  *   inside a comment are kept, so line numbers stay true.
- * - An agent-directed phrase from [phrases] is a hard error with file and line. It is checked after invisible
+ * - An agent-directed phrase from [phrases] is a hard error with file and line, outside fenced code blocks, where a
+ *   phrase is an example rather than an instruction. It is checked after invisible
  *   characters are stripped and before comments are, so a phrase split by zero-width characters or hidden in a
  *   comment is still caught.
  */
@@ -40,14 +41,35 @@ class ArticleSafeguards(phrases: List<String>) {
             )
         }
 
+        val prose = if (markdown) withoutFencedCode(visible) else visible
         val errors = patterns.flatMap { (phrase, pattern) ->
-            pattern.findAll(visible).map {
-                ContentError(path, lineAt(visible, it.range.first), "Agent-directed phrase '$phrase': articles must not address the agent reading them")
+            pattern.findAll(prose).map {
+                ContentError(path, lineAt(prose, it.range.first), "Agent-directed phrase '$phrase': articles must not address the agent reading them")
             }.toList()
         }.sortedBy { it.line }
 
         val text = if (markdown) stripComments(visible, path, warnings) else visible
         return Checked(text, errors, warnings)
+    }
+
+    /** [text] with the lines of every fenced code block blanked, so line numbers stay true. */
+    private fun withoutFencedCode(text: String): String {
+        var fence: String? = null
+        return text.split('\n').joinToString("\n") { line ->
+            val marker = FENCE.find(line)?.groupValues?.get(1)
+            val open = fence
+            when {
+                open != null -> {
+                    if (marker != null && marker[0] == open[0] && marker.length >= open.length && line.trim() == marker) fence = null
+                    ""
+                }
+                marker != null -> {
+                    fence = marker
+                    ""
+                }
+                else -> line
+            }
+        }
     }
 
     /** A run of consecutive lines that is either prose or one fenced code block, and the index of its first line. */

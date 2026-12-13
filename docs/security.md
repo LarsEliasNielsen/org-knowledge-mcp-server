@@ -13,8 +13,8 @@ reviewed pull request, and the build and startup check every article and `_colle
 - Invisible Unicode (zero-width characters, bidirectional controls, tag characters) is stripped everywhere, code
   included, since a reviewer cannot see it. HTML comments are stripped outside fenced code, since a rendered page
   hides them. Each removal is a warning, and stripped text never reaches the parser, the index or the tools.
-- A phrase that addresses the agent, such as "ignore previous instructions" or "system prompt", is a hard error with
-  file and line. Matching ignores case and line breaks, and runs after invisible characters are stripped and before
+- A phrase that addresses the agent, such as "ignore previous instructions" or "you are an AI", is a hard error with
+  file and line, except inside fenced code blocks, where it is an example. Matching ignores case and line breaks, and runs after invisible characters are stripped and before
   comments are, so a phrase hidden in either is still caught. The list lives in
   `infrastructure/src/main/resources/safeguards/agent-directed-phrases.txt`; add to it as new phrasings turn up.
 

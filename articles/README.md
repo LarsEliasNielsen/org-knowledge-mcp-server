@@ -78,8 +78,8 @@ from starting, naming the file.
 - Two files whose paths give the same id, such as `Page one.md` and `page-one.md`.
 - A file that is empty, not valid UTF-8 or larger than 1 MB.
 - A malformed `_collection.yaml`.
-- A phrase that addresses the agent reading the page, such as "ignore previous instructions" or "system prompt".
-  Articles are written for people; [docs/security.md](../docs/security.md) explains why.
+- A phrase that addresses the agent reading the page, such as "ignore previous instructions" or "you are an AI",
+  outside fenced code blocks. Articles are written for people; [docs/security.md](../docs/security.md) explains why.
 
 Everything else is a warning, printed by the build and never failing it:
 
