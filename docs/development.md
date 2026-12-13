@@ -23,23 +23,29 @@
 - JUnit 5 with kotlin.test and Kotest assertions (no Kotest runner).
 - Unit tests weigh most on `domain` (scope matching, resolver, precedence) and `infrastructure` (parsing, validation).
 - Integration tests run Ktor's `testApplication` with `kotlin-sdk-client` against the real `/mcp` endpoint and a
-  fixture rule base under `server/src/test/resources`.
-- A test loads the real `rules/` folder through `ValidateRuleBase` and fails listing every error, so
-  `./gradlew build` and CI keep an invalid rule base from reaching deployment.
-  [rules-model.md](rules-model.md) lists the checks.
-- A test loads the bundled `articles/` through `ValidateArticles`. It fails on a hard error and prints every warning
-  to the build output without failing, so a bad article never blocks a rule change.
-- `SearchEvaluationTest` runs the evaluation questions in
-  `infrastructure/src/test/resources/evaluation/article-questions.yaml` through the search index over the shipped
-  content. It prints each question as a hit or a miss, with what ranked instead, and fails when fewer than 90% find
+  fixture rule base under `server/src/test/resources/fixtures`.
+- Tests never depend on what is in `rules/` and `articles/`: those folders hold the organization's own content, and
+  the example content there gets replaced. Tests that need a realistic body of content use the test corpus in
+  `server/src/test/resources/corpus`: 41 articles in six collections, a rule base across all three layers, a sample
+  project and the search evaluation questions.
+- Content gates validate whatever `rules/` and `articles/` hold, so `./gradlew build` and CI keep invalid content from
+  reaching deployment. `RuleContentTest` loads the bundled rules through `ValidateRuleBase` and fails listing every
+  error; [rules-model.md](rules-model.md) lists the checks. `ArticleContentTest` loads the bundled articles through
+  `ValidateArticles`, fails on a hard error and prints every warning to the build output without failing, so a bad
+  article never blocks a rule change. `AcronymCoverageTest` prints a warning for every acronym no article or glossary defines. Empty
+  folders pass.
+- `SearchEvaluationTest` runs the evaluation questions in `corpus/article-questions.yaml` through the search index
+  over the corpus. It prints each question as a hit or a miss, with what ranked instead, and fails when fewer than 90% find
   their article (or an alternative) in the top 3; `-PsearchHitRateTarget=0.95` changes the bar. It also fails when the
   index for a generated corpus of 1,000 articles takes 2 seconds or more to build.
-- A test resolves the `.rules.yaml` of `examples/sample-project` against `rules/` and fails on any warning, so
-  the sample stays in sync with the content.
+- `SampleProjectTest` resolves the corpus sample project's `.rules.yaml` against the corpus rules and fails on any
+  warning. For `examples/sample-project` it checks only that the manifest parses and the project docs it names exist,
+  since its rule ids stop matching once the example rules are replaced.
 
 ## Cataloguing articles
 
 The `catalogue-articles` Claude Code skill (`.claude/skills/catalogue-articles/SKILL.md`) drafts topics, aliases and
 glossary entries into a collection's `_collection.yaml` for review in a pull request. It never edits articles. Run it
-in a local checkout when articles are added, or when `AcronymCoverageTest` lists acronyms without a definition: the
-test fails on any acronym used in an article that neither an article nor a curated glossary defines.
+in a local checkout when articles are added, or when `AcronymCoverageTest` lists acronyms without a definition: it
+warns about every acronym used in an article that neither an article nor a curated glossary defines. In the test
+corpus such an acronym fails the build.

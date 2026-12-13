@@ -8,12 +8,11 @@ import cloud.larn.knowledge.domain.RuleBase
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParseResult
 import cloud.larn.knowledge.infrastructure.parsing.ArticleParser
 import cloud.larn.knowledge.infrastructure.search.Bm25SearchEngine
-import cloud.larn.knowledge.server.McpTestSupport.bundledArticles
-import cloud.larn.knowledge.server.McpTestSupport.bundledRuleBase
+import cloud.larn.knowledge.server.McpTestSupport.corpusArticles
+import cloud.larn.knowledge.server.McpTestSupport.corpusRuleBase
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.longs.shouldBeLessThan
-import java.nio.file.Path
 import java.util.Locale
 import kotlin.io.path.readLines
 import kotlin.random.Random
@@ -32,7 +31,7 @@ class SearchEvaluationTest {
 
     @Test
     fun `the right article ranks in the top 3 for enough evaluation questions`() {
-        val index = BuildSearchIndex(Bm25SearchEngine())(bundledRuleBase, bundledArticles.current())
+        val index = BuildSearchIndex(Bm25SearchEngine())(corpusRuleBase, corpusArticles.current())
         val questions = questions()
         questions shouldHaveSize 30
 
@@ -68,7 +67,7 @@ class SearchEvaluationTest {
     }
 
     private fun questions(): List<Question> {
-        val lines = Path.of(checkNotNull(System.getProperty("articleQuestions"))).readLines()
+        val lines = McpTestSupport.articleQuestions.readLines()
         val questions = mutableListOf<Question>()
         var id: String? = null
         var text = ""

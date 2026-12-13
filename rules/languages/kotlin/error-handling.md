@@ -5,10 +5,12 @@ kind: guideline
 owner: kotlin-guild
 status: active
 summary: How we model and propagate errors in Kotlin code.
-related: [kotlin-coroutines]
-last-reviewed: 2026-11-05
+related: [org-code-review]
+last-reviewed: 2026-12-01
 ---
 # Error handling in Kotlin
+
+Example rule document in the language layer: it applies to projects that list `kotlin` in their `.rules.yaml`.
 
 ## Modelling errors
 

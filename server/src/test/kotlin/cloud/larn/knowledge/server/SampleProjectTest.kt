@@ -1,12 +1,10 @@
 package cloud.larn.knowledge.server
 
 import cloud.larn.knowledge.application.GetGuidelines
-import cloud.larn.knowledge.application.ValidateRuleBase
-import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.domain.OverrideAction
+import cloud.larn.knowledge.domain.ProjectContext
 import cloud.larn.knowledge.infrastructure.parsing.ManifestResult
 import cloud.larn.knowledge.infrastructure.parsing.ProjectManifestParser
-import cloud.larn.knowledge.infrastructure.source.ClasspathRuleSource
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
@@ -17,19 +15,20 @@ import kotlin.io.path.readText
 import kotlin.test.Test
 
 /**
- * Keeps examples/sample-project in sync with the bundled rules/ folder: its manifest must resolve without
- * warnings, and every project doc it names must exist.
+ * A project repo wired to the server: `corpus/sample-project` against the corpus rule base, plus the shape of
+ * `examples/sample-project`, the template users copy. The template is not resolved against `rules/`, since users
+ * replace the example rules with their own.
  */
 class SampleProjectTest {
-    private val projectDir = Path.of(checkNotNull(System.getProperty("sampleProject")) { "sampleProject system property not set" })
+    private val corpusProject = McpTestSupport.corpus("sample-project")
+    private val exampleProject = Path.of(checkNotNull(System.getProperty("sampleProject")) { "sampleProject system property not set" })
 
-    private val context = ProjectManifestParser.parse(".rules.yaml", projectDir.resolve(".rules.yaml").readText())
-        .shouldBeInstanceOf<ManifestResult.Success>().context
+    private fun manifest(projectDir: Path): ProjectContext =
+        ProjectManifestParser.parse(".rules.yaml", projectDir.resolve(".rules.yaml").readText())
+            .shouldBeInstanceOf<ManifestResult.Success>().context
 
-    private val guidelines = run {
-        val ruleBase = ValidateRuleBase(ClasspathRuleSource())().shouldBeInstanceOf<ValidationResult.Valid>().ruleBase
-        GetGuidelines({ ruleBase })(context)
-    }
+    private val context = manifest(corpusProject)
+    private val guidelines = GetGuidelines({ McpTestSupport.corpusRuleBase })(context)
 
     @Test
     fun `manifest resolves without warnings`() {
@@ -41,13 +40,19 @@ class SampleProjectTest {
         val marked = guidelines.rules.mapNotNull { rule -> rule.projectOverride?.let { rule.rule.id to it } }.toMap()
 
         marked.keys shouldContainAll context.overrides.filter { it.action != OverrideAction.WAIVE }.map { it.rule }
-        marked.values.forEach { override -> projectDir.resolve(override.doc!!).exists() shouldBe true }
+        marked.values.forEach { override -> corpusProject.resolve(override.doc!!).exists() shouldBe true }
+    }
+
+    @Test
+    fun `the example project's manifest parses and every project doc it names exists`() {
+        manifest(exampleProject).overrides.mapNotNull { it.doc }.forEach { exampleProject.resolve(it).exists() shouldBe true }
     }
 
     @Test
     fun `CLAUDE md tells the agent to call get_guidelines with the manifest`() {
-        val instructions = projectDir.resolve("CLAUDE.md").readText()
-
-        listOf(".rules.yaml", "get_guidelines", "docs/rules/").forEach { (it in instructions) shouldBe true }
+        listOf(corpusProject, exampleProject).forEach { projectDir ->
+            val instructions = projectDir.resolve("CLAUDE.md").readText()
+            listOf(".rules.yaml", "get_guidelines", "docs/rules/").forEach { (it in instructions) shouldBe true }
+        }
     }
 }

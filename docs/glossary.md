@@ -154,5 +154,5 @@ hit
 : A chunk that matched a search, with its score and the words it matched.
 
 evaluation set
-: The questions in `article-questions.yaml`, each with the article that answers it. The build fails when too few find
+: The questions in the test corpus's `article-questions.yaml`, each with the article that answers it. The build fails when too few find
   their article in the top 3.

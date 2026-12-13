@@ -8,8 +8,7 @@ import cloud.larn.knowledge.application.ValidateRuleBase
 import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.domain.ArticleLibrary
 import cloud.larn.knowledge.domain.RuleBase
-import cloud.larn.knowledge.infrastructure.source.ClasspathArticleSource
-import cloud.larn.knowledge.infrastructure.source.ClasspathRuleSource
+import cloud.larn.knowledge.infrastructure.source.FileSystemArticleSource
 import cloud.larn.knowledge.infrastructure.source.FileSystemRuleSource
 import cloud.larn.knowledge.infrastructure.source.InMemoryArticleRepository
 import cloud.larn.knowledge.infrastructure.source.InMemoryRuleRepository
@@ -64,24 +63,33 @@ object McpTestSupport {
         }
     }
 
-    /** The repo's articles/ as bundled into the server. */
-    val bundledArticles: InMemoryArticleRepository by lazy {
-        when (val result = ValidateArticles(ClasspathArticleSource())()) {
+    /**
+     * The test corpus in `corpus/`: a realistic set of articles and rules, independent of the example content that
+     * ships in the repo's `articles/` and `rules/` folders, which users replace with their own.
+     */
+    fun corpus(name: String): Path = Path.of(checkNotNull(McpTestSupport::class.java.getResource("/corpus/$name")).toURI())
+
+    /** The corpus articles, loaded as the server loads a directory. */
+    val corpusArticles: InMemoryArticleRepository by lazy {
+        when (val result = ValidateArticles(FileSystemArticleSource(corpus("articles")))()) {
             is ArticleValidationResult.Valid -> InMemoryArticleRepository(result.library, result.warnings)
-            is ArticleValidationResult.Invalid -> error("Bundled articles are invalid:\n" + result.errors.joinToString("\n"))
+            is ArticleValidationResult.Invalid -> error("Corpus articles are invalid:\n" + result.errors.joinToString("\n"))
         }
     }
 
-    /** The repo's rules/ as bundled into the server. */
-    val bundledRuleBase: RuleBase by lazy {
-        when (val result = ValidateRuleBase(ClasspathRuleSource())()) {
+    /** The corpus rule base. */
+    val corpusRuleBase: RuleBase by lazy {
+        when (val result = ValidateRuleBase(FileSystemRuleSource(corpus("rules")))()) {
             is ValidationResult.Valid -> result.ruleBase
-            is ValidationResult.Invalid -> error("Bundled rule base is invalid:\n" + result.errors.joinToString("\n"))
+            is ValidationResult.Invalid -> error("Corpus rule base is invalid:\n" + result.errors.joinToString("\n"))
         }
     }
 
-    /** The definitions the server builds from the bundled articles. */
-    val bundledGlossary: Glossary by lazy { Glossary.of(bundledArticles.current()) }
+    /** The definitions the server builds from the corpus articles. */
+    val corpusGlossary: Glossary by lazy { Glossary.of(corpusArticles.current()) }
+
+    /** The corpus evaluation questions for article search. */
+    val articleQuestions: Path get() = corpus("article-questions.yaml")
 
     val CallToolResult.text: String get() = content.filterIsInstance<TextContent>().joinToString("\n") { it.text }
 }

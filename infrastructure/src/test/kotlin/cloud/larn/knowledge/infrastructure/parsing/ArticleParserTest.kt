@@ -19,7 +19,6 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.nio.file.Path
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.isDirectory
 import kotlin.io.path.readText
 import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
@@ -215,10 +214,10 @@ class ArticleParserTest {
         article.markdown shouldNotContain "\r"
     }
 
-    // --- Pilot collection ---
+    // --- Test corpus (server/src/test/resources/corpus/articles) ---
 
     private val articlesRoot: Path =
-        generateSequence(Path.of("").toAbsolutePath()) { it.parent }.map { it.resolve("articles") }.first { it.isDirectory() }
+        Path.of(checkNotNull(System.getProperty("corpusArticles")) { "corpusArticles system property not set" })
 
     private fun pilot(): Map<String, ArticleParseResult> =
         articlesRoot.walk()
@@ -227,7 +226,7 @@ class ArticleParserTest {
             .associate { (file, path) -> path to parser.parse(path, file.readText()) }
 
     @Test
-    fun `parses every pilot article with a title and at least one section`() {
+    fun `parses every corpus article with a title and at least one section`() {
         val failures = pilot().filterValues { it !is ArticleParseResult.Success }
         failures.keys.shouldBeEmpty()
 
@@ -238,7 +237,7 @@ class ArticleParserTest {
     }
 
     @Test
-    fun `derives the pilot's fallback cases`() {
+    fun `derives the corpus's fallback cases`() {
         val articles = pilot().values.map { (it as ArticleParseResult.Success).article }.associateBy { it.id.value }
 
         val cutOff = articles.getValue("billing-domain/payments/cut-off-times")

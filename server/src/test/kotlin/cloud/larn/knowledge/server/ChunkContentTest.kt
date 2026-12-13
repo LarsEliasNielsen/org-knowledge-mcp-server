@@ -5,29 +5,26 @@ import cloud.larn.knowledge.application.GetArticleResult
 import cloud.larn.knowledge.application.GetDoc
 import cloud.larn.knowledge.application.GetDocResult
 import cloud.larn.knowledge.application.RuleRepository
-import cloud.larn.knowledge.application.ValidateRuleBase
-import cloud.larn.knowledge.application.ValidationResult
 import cloud.larn.knowledge.application.Visibility
 import cloud.larn.knowledge.domain.ArticleId
 import cloud.larn.knowledge.domain.Chunk
 import cloud.larn.knowledge.domain.ChunkSource
 import cloud.larn.knowledge.domain.Chunker
 import cloud.larn.knowledge.domain.DocId
-import cloud.larn.knowledge.infrastructure.source.ClasspathRuleSource
-import cloud.larn.knowledge.server.McpTestSupport.bundledArticles
+import cloud.larn.knowledge.server.McpTestSupport.corpusArticles
 import io.kotest.matchers.collections.shouldBeEmpty
 import kotlin.test.Test
 
-/** The chunker on the content as it ships: the bundled articles and the bundled rule base. */
+/** The chunker on the test corpus: its articles and rule base. */
 class ChunkContentTest {
-    private val ruleBase = (ValidateRuleBase(ClasspathRuleSource())() as ValidationResult.Valid).ruleBase
+    private val ruleBase = McpTestSupport.corpusRuleBase
     private val chunks: List<Chunk> =
-        bundledArticles.current().articles.flatMap(Chunker::chunk) +
+        corpusArticles.current().articles.flatMap(Chunker::chunk) +
             ruleBase.docs.filter(Visibility()::isVisible).flatMap(Chunker::chunk)
 
     @Test
     fun `every chunk is within the limits (top-level introductions may be smaller), has a heading path and maps to a section the tools return`() {
-        val getArticle = GetArticle(bundledArticles)
+        val getArticle = GetArticle(corpusArticles)
         val getDoc = GetDoc(RuleRepository { ruleBase })
         val small = chunks.groupBy { it.documentId }.filterValues { it.size > 1 }.values.flatten()
             .filter { Chunker.tokens(it.text) < Chunker.MIN_TOKENS }
@@ -66,7 +63,7 @@ class ChunkContentTest {
     private fun hasParent(chunk: Chunk): Boolean = when (chunk.source) {
         ChunkSource.RULE_DOCUMENT -> chunk.headingPath.size > 1
         ChunkSource.ARTICLE -> {
-            val sections = bundledArticles.current().article(ArticleId(chunk.documentId))?.sections.orEmpty()
+            val sections = corpusArticles.current().article(ArticleId(chunk.documentId))?.sections.orEmpty()
             val index = sections.indexOfFirst { it.slug == chunk.section }
             index > 0 && sections.take(index).any { it.level in 1 until sections[index].level }
         }

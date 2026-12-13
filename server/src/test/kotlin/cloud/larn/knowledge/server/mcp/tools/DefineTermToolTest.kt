@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.server.mcp.tools
 
-import cloud.larn.knowledge.server.McpTestSupport.bundledGlossary
+import cloud.larn.knowledge.server.McpTestSupport.corpusGlossary
 import cloud.larn.knowledge.server.McpTestSupport.text
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -15,9 +15,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 
-/** define_term on the pilot's own definitions. */
+/** define_term on the test corpus's own definitions. */
 class DefineTermToolTest {
-    private val tool = DefineTermTool(bundledGlossary)
+    private val tool = DefineTermTool(corpusGlossary)
 
     private fun call(term: String) = tool.call(JsonObject(mapOf("term" to JsonPrimitive(term))))
 

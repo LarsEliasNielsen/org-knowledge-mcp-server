@@ -1,0 +1,16 @@
+# Optional collection metadata. Every key is optional; see articles/README.md.
+title: Example handbook
+owner: engineering-leads
+description: An example collection showing how articles are written and found. Replace it with your own.
+
+articles:
+  how-we-work:
+    topics: [team working agreements, how a change reaches production]
+    aliases: [ways of working]
+
+glossary:
+  - term: CI
+    expansion: Continuous Integration
+    definition: The pipeline that builds and tests every pull request before it can merge.
+    article: how-we-work
+    section: shipping-a-change

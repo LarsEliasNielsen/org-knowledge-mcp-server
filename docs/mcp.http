@@ -28,7 +28,7 @@ Accept: application/json, text/event-stream
   "method": "tools/call",
   "params": {
     "name": "get_guidelines",
-    "arguments": {"team": "payments", "languages": ["java"]}
+    "arguments": {"team": "example-team", "languages": ["kotlin"]}
   }
 }
 
@@ -37,7 +37,7 @@ POST {{host}}/mcp
 Content-Type: application/json
 Accept: application/json, text/event-stream
 
-{"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "list_docs", "arguments": {"kind": "adr"}}}
+{"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "list_docs", "arguments": {"kind": "guideline"}}}
 
 ### get_doc, one section
 POST {{host}}/mcp
@@ -50,6 +50,6 @@ Accept: application/json, text/event-stream
   "method": "tools/call",
   "params": {
     "name": "get_doc",
-    "arguments": {"id": "java-error-handling", "section": "exceptions"}
+    "arguments": {"id": "kotlin-error-handling", "section": "modelling-errors"}
   }
 }

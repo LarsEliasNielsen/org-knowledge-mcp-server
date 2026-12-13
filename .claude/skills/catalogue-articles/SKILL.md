@@ -37,9 +37,8 @@ checkout, on a branch; a person reviews the drafts in a pull request.
    - Skip a term an article already defines in a glossary table, a bold lead line (`**Term**: …`), an expansion
      (`Service Level Objective (SLO)`) or a heading followed by a defining sentence: the server reads those.
 5. Validate: `./gradlew test`. A malformed entry fails the build; a warning about an unknown article or section means a
-   key is misspelled. Fix both. The acronym coverage test must list nothing for the collections you catalogued; remove
-   any acronym now defined from its `PENDING` set.
-6. Commit the `_collection.yaml` files only (plus the `PENDING` change), and open a pull request that lists, per
+   key is misspelled. Fix both. The acronym coverage test's warning must list no acronym from the collections you catalogued.
+6. Commit the `_collection.yaml` files only, and open a pull request that lists, per
    collection, the entries drafted and anything you were unsure about, so the reviewer knows where to look.
 
 ## Example

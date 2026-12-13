@@ -40,19 +40,19 @@ class StartupTest {
         val root = Path.of(repoArticles).toFile()
         library.articles.size shouldBe root.walk().count { it.extension == "md" && it.parentFile != root }
         library.collections.map { it.name } shouldContainExactly
-            listOf("architecture", "billing-domain", "engineering-practices", "kotlin-guidelines", "python", "testing")
-        library.collection("python").shouldNotBeNull().title shouldBe "Python"
-        library.collection("billing-domain").shouldNotBeNull().owner shouldBe "billing-team"
+            root.listFiles().orEmpty().filter { it.isDirectory && !it.name.startsWith(".") }.map { it.name }.sorted()
         library.articles.forEach { it.lastChanged.shouldNotBeNull() }
     }
 
     @Test
     fun `loads articles from a directory and serves the same rules`() {
+        val corpus = McpTestSupport.corpus("articles").toString()
         val bundled = loadRuleBase(config().toServerConfig(), log)
-        val library = loadArticles(config(articlesDir = repoArticles).toServerConfig(), log).current()
+        val library = loadArticles(config(articlesDir = corpus).toServerConfig(), log).current()
 
         library.article(ArticleId("billing-domain/payments/cut-off-times")).shouldNotBeNull().lastChanged.shouldNotBeNull()
-        loadRuleBase(config(articlesDir = repoArticles).toServerConfig(), log).docs shouldBe bundled.docs
+        library.collection("billing-domain").shouldNotBeNull().owner shouldBe "billing-team"
+        loadRuleBase(config(articlesDir = corpus).toServerConfig(), log).docs shouldBe bundled.docs
     }
 
     @Test

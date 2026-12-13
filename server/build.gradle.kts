@@ -28,7 +28,8 @@ dependencies {
     testImplementation(libs.mcp.client)
 }
 
-// SampleProjectTest checks examples/sample-project against the bundled rules; rerun tests when it changes.
+// SampleProjectTest checks the shape of examples/sample-project; StartupTest compares the bundled articles with the
+// repo's articles/ folder. Rerun tests when either changes. The test corpus is a test resource and tracked already.
 tasks.test {
     val sampleProject = rootProject.layout.projectDirectory.dir("examples/sample-project")
     inputs.dir(sampleProject).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -36,9 +37,6 @@ tasks.test {
     val articles = rootProject.layout.projectDirectory.dir("articles")
     inputs.dir(articles).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("articlesDir", articles.asFile.absolutePath)
-    val articleQuestions = project(":infrastructure").layout.projectDirectory.file("src/test/resources/evaluation/article-questions.yaml")
-    inputs.file(articleQuestions).withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("articleQuestions", articleQuestions.asFile.absolutePath)
     // The share of evaluation questions whose article must rank in the top 3; -PsearchHitRateTarget overrides it.
     systemProperty("searchHitRateTarget", providers.gradleProperty("searchHitRateTarget").getOrElse("0.90"))
 }
@@ -85,6 +83,7 @@ val bundleRules = tasks.register("bundleRules") {
         val source = sourceDir.asFile
         val target = outputDir.get().dir("rules").asFile
         target.deleteRecursively()
+        target.mkdirs()
         val files = source.walkTopDown()
             .onEnter { it == source || !it.name.startsWith(".") }
             .filter { it.isFile && !it.name.startsWith(".") }
@@ -129,6 +128,7 @@ val bundleArticles = tasks.register("bundleArticles") {
         val source = sourceDir.asFile
         val target = outputDir.get().dir("articles").asFile
         target.deleteRecursively()
+        target.mkdirs()
         val files = source.walkTopDown()
             .onEnter { it == source || !it.name.startsWith(".") }
             .filter { it.isFile && !it.name.startsWith(".") }

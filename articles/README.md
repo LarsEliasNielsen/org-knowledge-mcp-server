@@ -4,6 +4,11 @@ Free-form documentation served by the knowledge MCP server as reference material
 work. Articles never become rules; rules live in `rules/`. This README is not served. The
 [glossary](../docs/glossary.md) defines the terms used here.
 
+## Example content
+
+`example-handbook/` is an example collection: two articles, a glossary table and a `_collection.yaml` with curated
+metadata. Delete it when you add your own collections. Pages exported from a wiki or another tool work as they are.
+
 ## Layout
 
 Each top-level folder is a collection. Sub-folders inside a collection are fine and only group pages.
@@ -14,7 +19,7 @@ articles/
 │   ├── _collection.yaml         # optional collection metadata
 │   ├── Billing Glossary.md
 │   └── payments/
-│       └── Cut-off times.md
+│       └── Cut-off times.md     # id "billing-domain/payments/cut-off-times"
 └── python/                      # a collection without _collection.yaml
     └── Coding Guidelines - The Zen of Python.md
 ```
@@ -67,8 +72,8 @@ or section that no longer exists is a warning.
 
 The server also takes definitions straight from the articles: rows of tables headed `Term` or `Acronym` with
 `Definition`, `Meaning` or `Expansion`, bold lead terms (`**SLO**: …`), expansions such as `Service Level Objective
-(SLO)`, and H2 or H3 headings whose first sentence defines them. A test fails when an acronym used in an article has
-no definition from either source.
+(SLO)`, and H2 or H3 headings whose first sentence defines them. The build prints a warning for every acronym used in an
+article that has no definition from either source.
 
 ## Checks
 

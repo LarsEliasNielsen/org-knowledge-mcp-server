@@ -3,6 +3,18 @@
 Shared organization rules served by the knowledge MCP server. This README is not served. The
 [glossary](../docs/glossary.md) defines the terms used here.
 
+## Example content
+
+The folder ships with one example document per layer. Delete them when you add your own:
+
+| File | Shows |
+|---|---|
+| `org/code-review.md` | An org-layer document that applies to every project. |
+| `languages/kotlin/error-handling.md` | A language-layer document. |
+| `teams/example-team/error-handling.md` | A team-layer document that narrows its scope in front matter and overrides a language rule. |
+
+[examples/sample-project](../examples/sample-project) is wired to these rules.
+
 ## Layout
 
 The folder sets a document's layer and default scope. More specific layers win.
@@ -13,7 +25,8 @@ The folder sets a document's layer and default scope. More specific layers win.
 | `languages/<language>/` | language | `languages: [<language>]` |
 | `teams/<team>/` | team | `teams: [<team>]` |
 
-Subfolders (e.g. `org/adr/`) are fine. Front matter can narrow the scope, never widen it.
+Subfolders (e.g. `org/adr/`) are fine. Front matter can narrow the scope, never widen it. Only Markdown files are
+loaded; this README and hidden files are skipped.
 
 ## Front matter
 
@@ -53,4 +66,6 @@ superseded, set its `status: deprecated` so its rules stop applying.
 
 ## Checking your changes
 
-Run `./gradlew build`. The build fails and lists every problem if the rule base is invalid.
+Run `./gradlew build`. The build fails and lists every problem if the rule base is invalid. To see a change in a
+running server without rebuilding, start it with `RULES_DIR=../rules INCLUDE_DRAFTS=true ./gradlew :server:run`.
+[docs/rules-model.md](../docs/rules-model.md) describes how rules resolve and lists every check.

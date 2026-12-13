@@ -31,7 +31,7 @@ Call a tool:
 ```sh
 curl http://localhost:8080/mcp \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_guidelines","arguments":{"team":"payments","languages":["java"]}}}'
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_guidelines","arguments":{"team":"example-team","languages":["kotlin"]}}}'
 ```
 
 The quoting is for POSIX shells. On Windows, run these in Git Bash: PowerShell mangles the JSON quotes when it passes

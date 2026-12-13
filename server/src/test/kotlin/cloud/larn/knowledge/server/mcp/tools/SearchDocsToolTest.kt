@@ -3,8 +3,8 @@ package cloud.larn.knowledge.server.mcp.tools
 import cloud.larn.knowledge.application.BuildSearchIndex
 import cloud.larn.knowledge.application.ListArticles
 import cloud.larn.knowledge.infrastructure.search.Bm25SearchEngine
-import cloud.larn.knowledge.server.McpTestSupport.bundledArticles
-import cloud.larn.knowledge.server.McpTestSupport.bundledRuleBase
+import cloud.larn.knowledge.server.McpTestSupport.corpusArticles
+import cloud.larn.knowledge.server.McpTestSupport.corpusRuleBase
 import cloud.larn.knowledge.server.McpTestSupport.text
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldContain
@@ -20,10 +20,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 
-/** search_docs on the pilot: the bundled articles and rule base. */
+/** search_docs on the test corpus: its articles and rule base. */
 class SearchDocsToolTest {
-    private val index = BuildSearchIndex(Bm25SearchEngine())(bundledRuleBase, bundledArticles.current())
-    private val tool = SearchDocsTool(index, ListArticles(bundledArticles))
+    private val index = BuildSearchIndex(Bm25SearchEngine())(corpusRuleBase, corpusArticles.current())
+    private val tool = SearchDocsTool(index, ListArticles(corpusArticles))
 
     private fun call(vararg pairs: Pair<String, Any>) = tool.call(
         JsonObject(pairs.associate { (k, v) -> k to if (v is Int) JsonPrimitive(v) else JsonPrimitive(v.toString()) }),
@@ -36,7 +36,7 @@ class SearchDocsToolTest {
     private val delimited = Regex("<(reference-material-[0-9a-f]{8}) source=\"(articles|rules)/[^\"]+\"( collection=\"[^\"]+\")?>\\n[\\s\\S]*?</\\1>")
 
     @Test
-    fun `finds the pilot article for a topic, with snippet, heading path, score and how to read it`() {
+    fun `finds the corpus article for a topic, with snippet, heading path, score and how to read it`() {
         val result = call("query" to "settlement cut-off times")
 
         result.isError shouldBe null

@@ -11,7 +11,20 @@ The repo holds three things:
 - `articles/`: free-form Markdown pages grouped in collections, served as reference material and searchable.
 - The server: a Kotlin + Ktor application exposing that content as read-only MCP tools.
 
+Both content folders ship with a small example to replace with your own.
 [docs/glossary.md](docs/glossary.md) defines the terms used throughout: rule, article, collection, knowledge and more.
+
+## Quick start
+
+You need JDK 21 (the Gradle toolchain finds an installed one) and Git, which stamps the build with the content
+version. No Gradle installation is needed; use the wrapper.
+
+1. Clone the repo and run `./gradlew build` once to check the setup. It compiles, runs every test and validates the
+   content in `rules/` and `articles/`.
+2. Start the server with `./gradlew :server:run` and check it with `curl http://localhost:8080/health`.
+3. Connect Claude Code (see [Connect Claude Code](#connect-claude-code)) and ask it something the example content
+   covers, such as "Which rules apply to error handling in this project?" from inside `examples/sample-project`.
+4. Replace the example content with your own (see [Add your content](#add-your-content)).
 
 ## How it works
 
@@ -21,14 +34,42 @@ Rules are organized in layers. A more specific layer wins over a general one:
 org  →  language  →  team  →  project
 ```
 
-The folder a document lives in sets its layer (`org/`, `languages/java/`, `teams/payments/`). A team rule can override
-a language rule, and a deprecated rule points to its successor.
+The folder a document lives in sets its layer (`org/`, `languages/kotlin/`, `teams/example-team/`). A team rule can
+override a language rule, and a deprecated rule points to its successor.
 
 The project layer lives in each project's own repo, not here. A project describes itself in a `.rules.yaml`
 (team, languages, frameworks) and can extend, replace or waive shared rules with its own docs.
 
-See [rules/README.md](rules/README.md) for the authoring format and
+Articles are background, not rules: how things work and what a word means. Agents search them and read them on
+demand, and the server labels article text as reference material so it never overrides a rule.
+
+See [rules/README.md](rules/README.md) and [articles/README.md](articles/README.md) for the authoring formats and
 [docs/rules-model.md](docs/rules-model.md) for how rules are resolved.
+
+## Add your content
+
+The example content shows the formats. Delete it and add your own:
+
+| Delete | Then add |
+|---|---|
+| `rules/org/`, `rules/languages/kotlin/`, `rules/teams/example-team/` | Rule documents under `rules/org/`, `rules/languages/<language>/` and `rules/teams/<team>/`, as described in [rules/README.md](rules/README.md). |
+| `articles/example-handbook/` | One folder per collection under `articles/`, holding Markdown pages and an optional `_collection.yaml`, as described in [articles/README.md](articles/README.md). |
+
+Keep the two READMEs: they are never served. Either folder can be empty. If you keep using
+`examples/sample-project` to try things out, update its `.rules.yaml` to name your own team, languages and rule ids.
+
+To preview changes against a running server without rebuilding, point it at the folders:
+
+```sh
+RULES_DIR=../rules ARTICLES_DIR=../articles INCLUDE_DRAFTS=true ./gradlew :server:run
+```
+
+The paths are relative to `server/`, the working directory of `:server:run`. Restart the server to pick up edits;
+there is no hot reload.
+
+Run `./gradlew build` before opening a pull request. It fails on an invalid rule document or a hard article error,
+listing every problem with file and line, and prints article warnings without failing. Run it in CI too, so invalid
+content never reaches deployment.
 
 ## MCP tools
 
@@ -50,63 +91,41 @@ HTTP at `/mcp`. `GET /health` serves health checks.
 ## Repository layout
 
 ```
-rules/            Rule documents (Markdown with front matter), the source of truth for rules
-articles/         Articles (free-form Markdown), grouped in collections
+rules/            Rule documents (Markdown with front matter): your rules go here
+articles/         Articles (free-form Markdown) grouped in collections: your articles go here
+examples/         A sample project repo wired to the server, to copy into your own projects
 domain/           Gradle module: rules model and policy
 application/      Gradle module: use cases and ports
 infrastructure/   Gradle module: parsing and loading adapters
 server/           Gradle module: Ktor app and MCP tools
-examples/         A sample project repo wired to the server
 build-logic/      Shared Gradle convention plugins
 docs/             Glossary, architecture, rules model and operating guides
 ```
 
-The modules follow Clean Architecture with dependencies pointing inward only. See
-[docs/architecture.md](docs/architecture.md).
+The modules follow Clean Architecture with dependencies pointing inward only. Tests never take their expectations
+from `rules/` or `articles/`; they use a test corpus under `server/src/test/resources/corpus`. See
+[docs/architecture.md](docs/architecture.md) and [docs/development.md](docs/development.md).
 
-## Getting started
+## Build and run
 
-### Prerequisites
+`./gradlew build` compiles every module, runs all unit and integration tests and validates the content.
 
-- JDK 21. The build uses a Gradle toolchain and finds an installed JDK 21 on its own.
-- Git, used to stamp the build with the content version.
-
-No Gradle installation is needed; use the wrapper.
-
-### Build and test
-
-```sh
-./gradlew build
-```
-
-This compiles every module and runs all unit and integration tests. It also validates `rules/`: any invalid
-document fails the build with every problem listed, each with file and line.
-
-### Run the server
-
-Build the fat JAR and run it:
+The server bundles `rules/` and `articles/` into its JAR at build time, so a deployed server serves the content of the
+commit it was built from. Build the fat JAR and run it:
 
 ```sh
 ./gradlew :server:buildFatJar
 java -jar server/build/libs/knowledge-mcp-server.jar
 ```
 
-Or run it straight from Gradle:
+Or run it straight from Gradle with `./gradlew :server:run`. The server listens on `http://localhost:8080`. Check it
+with `curl http://localhost:8080/health`, which also returns the content version. To call the tools by hand with curl
+or an editor's HTTP client, see [docs/calling-the-server.md](docs/calling-the-server.md).
 
-```sh
-./gradlew :server:run
-```
+To deploy, run the JAR on a host inside your network and set `ALLOWED_HOSTS` to the hostname clients use (see
+[Configuration](#configuration) and [Security](#security)). Rebuild and redeploy to publish content changes.
 
-The server listens on `http://localhost:8080`. Check it with:
-
-```sh
-curl http://localhost:8080/health
-```
-
-To call the tools by hand with curl or an editor's HTTP client, see
-[docs/calling-the-server.md](docs/calling-the-server.md).
-
-## Connecting Claude Code
+## Connect Claude Code
 
 Register the server with Claude Code, in the project repo where you want to use it:
 
@@ -115,19 +134,19 @@ claude mcp add --transport http --scope project knowledge http://localhost:8080/
 ```
 
 `--scope project` writes a `.mcp.json` that the team can commit. Use `--scope user` to make the server available in
-every project instead. Then wire the project up:
+every project instead. For a deployed server, replace `localhost:8080` with its address. Then wire the project up:
 
 1. Add a `.rules.yaml` at the repo root with the project's team, languages, frameworks and overrides.
 2. Put project docs that extend or replace shared rules under `docs/rules/`.
 3. Add to `CLAUDE.md` (or `AGENTS.md`): read `.rules.yaml`, call `get_guidelines` with it, and give project docs
    precedence over shared rules.
 
-The server also sends this call flow to clients as MCP instructions on connect.
+The server also sends this call flow to clients as MCP instructions on connect. Other MCP clients connect the same
+way: the endpoint is Streamable HTTP at `/mcp`.
 
-[examples/sample-project](examples/sample-project) has all of this ready. To try it, start the server, then run
-`claude` inside `examples/sample-project`, approve the `knowledge` server, and ask for something the guidelines cover,
-for example "Which rules apply to error handling in this project?". The build checks that the sample's manifest resolves
-against `rules/` without warnings.
+[examples/sample-project](examples/sample-project) has all of this ready and matches the example rules. To try it,
+start the server, run `claude` inside `examples/sample-project`, approve the `knowledge` server, and ask for something
+the guidelines cover, for example "Which rules apply to error handling in this project?".
 
 ## Configuration
 
@@ -140,16 +159,10 @@ The server has no authentication: run it on localhost or inside an internal netw
 menu, use Reconnect, not Authenticate. See [docs/security.md](docs/security.md) for the details and for what to add
 before exposing it further.
 
-## Working on rules
-
-1. Add or edit Markdown under `rules/`, following [rules/README.md](rules/README.md).
-2. Preview your change against a running server without rebuilding:
-   `RULES_DIR=../rules INCLUDE_DRAFTS=true ./gradlew :server:run`.
-3. Run `./gradlew build` before opening a pull request. CI runs the same validation, so an invalid rule base
-   never reaches deployment.
-
 ## Further reading
 
+- [rules/README.md](rules/README.md): writing rule documents.
+- [articles/README.md](articles/README.md): writing articles and collection metadata.
 - [docs/architecture.md](docs/architecture.md): modules and request handling.
 - [docs/development.md](docs/development.md): build setup, libraries and tests.
 - [docs/rules-model.md](docs/rules-model.md): layers, scope, overrides, visibility and the project layer.

@@ -1,4 +1,4 @@
-# Payments service
+# Sample service
 
 ## Organization knowledge
 

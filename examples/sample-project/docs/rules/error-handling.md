@@ -1,11 +1,9 @@
-# Error handling in the payment gateway client
+# Error handling in the payment client adapter
 
-Replaces shared rule JAVA-ERR-002 (unchecked exceptions for domain errors) for this project.
+Extends shared rule EXT-ERR-001 (translate client errors at the adapter) for this project.
 
-The legacy SOAP client throws checked `GatewayFault` exceptions from every call, and its generated stubs can't be
-changed. Inside `gateway/`:
+On top of returning a sealed failure type from the adapter:
 
-- Keep `GatewayFault` checked and declare it only on private methods of `GatewayAdapter` that call the client.
-- Public `GatewayAdapter` methods catch `GatewayFault` and return the domain's `PaymentFailure` result, so the
-  exception never leaves the adapter (as team rule PAY-ERR-001 requires).
-- Outside `gateway/`, the shared Java rules apply unchanged.
+- Map the payment client's numeric error codes to `PaymentFailure` cases in one `when` expression, so an unknown
+  code fails the build when the client library adds one.
+- Log the original exception once, with the payment id, inside the adapter.
