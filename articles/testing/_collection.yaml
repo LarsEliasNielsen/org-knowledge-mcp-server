@@ -1,0 +1,34 @@
+title: Testing
+owner: engineering-leads
+description: How we test JVM services - test types, tooling and keeping the suite fast and reliable.
+
+articles:
+  contract-testing-for-apis:
+    topics: [testing an API between teams, consumer-driven contracts]
+    aliases: [Pact, contract tests]
+  flaky-tests:
+    topics: [tests that fail randomly, tests failing on certain days or dates, time-dependent tests, quarantining a test]
+    aliases: [intermittent test failures, unstable tests]
+  property-based-testing:
+    topics: [generating test inputs, testing invariants]
+    aliases: [generative testing, Kotest properties]
+  test-pyramid-and-test-types:
+    topics: [unit versus integration tests, how many end-to-end tests, choosing a test level]
+    aliases: [testing pyramid, test levels]
+  testcontainers-setup:
+    topics: [database tests with Docker, sharing one Postgres container, slow persistence tests]
+    aliases: [Testcontainers, integration test database]
+  testing-principles:
+    topics: [what makes a good test, testing small projects]
+    aliases: [testing guidelines]
+
+glossary:
+  - term: E2E
+    expansion: end-to-end
+    definition: A test that drives the whole system from the outside, through its real user interface or API.
+    article: test-pyramid-and-test-types
+    section: end-to-end-tests
+  - term: MVC
+    expansion: Model-View-Controller
+    definition: The pattern behind Spring MVC, whose controllers can be tested in a slice without the full application.
+    article: test-pyramid-and-test-types

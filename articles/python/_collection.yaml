@@ -1,0 +1,12 @@
+title: Python
+
+articles:
+  coding-guidelines-the-zen-of-python:
+    topics: [Python coding style, explicit error handling in Python]
+    aliases: [PEP 20, Pythonic code]
+
+glossary:
+  - term: PEP
+    expansion: Python Enhancement Proposal
+    definition: A numbered design document for Python; PEP 8 is the style guide and PEP 20 the Zen of Python.
+    article: coding-guidelines-the-zen-of-python

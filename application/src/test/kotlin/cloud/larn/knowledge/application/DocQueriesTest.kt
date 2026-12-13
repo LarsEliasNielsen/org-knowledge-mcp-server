@@ -3,8 +3,8 @@ package cloud.larn.knowledge.application
 import cloud.larn.knowledge.domain.DocId
 import cloud.larn.knowledge.domain.DocStatus
 import cloud.larn.knowledge.domain.Kind
-import cloud.larn.knowledge.domain.KnowledgeBase
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleBase
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Layer
 import cloud.larn.knowledge.domain.Scope
 import cloud.larn.knowledge.domain.Section
@@ -25,9 +25,9 @@ class DocQueriesTest {
         doc("java-a", Layer.LANGUAGE, owner = "java-guild", sections = listOf(errors, logging)),
         doc("team-draft", Layer.TEAM, status = DocStatus.DRAFT),
     )
-    private val repository = KnowledgeRepository { KnowledgeBase(docs) }
+    private val repository = RuleRepository { RuleBase(docs) }
 
-    private fun ids(result: List<KnowledgeDoc>) = result.map { it.id.value }
+    private fun ids(result: List<RuleDoc>) = result.map { it.id.value }
 
     @Test
     fun `lists visible docs by layer then id, deprecated included`() {
@@ -79,7 +79,7 @@ class DocQueriesTest {
         status: DocStatus = DocStatus.ACTIVE,
         owner: String = "owner",
         sections: List<Section> = emptyList(),
-    ) = KnowledgeDoc(
+    ) = RuleDoc(
         id = DocId(id),
         title = id,
         kind = kind,

@@ -54,7 +54,7 @@ class RuleTest {
     @Test
     fun `finds a section by slug`() {
         val errors = Section(Slug("errors"), "Errors", "## Errors\n")
-        val doc = KnowledgeDoc(
+        val doc = RuleDoc(
             id = DocId("java-error-handling"),
             title = "Error handling in Java",
             kind = Kind.GUIDELINE,

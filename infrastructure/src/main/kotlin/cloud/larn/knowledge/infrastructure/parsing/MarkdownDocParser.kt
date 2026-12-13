@@ -1,10 +1,10 @@
 package cloud.larn.knowledge.infrastructure.parsing
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import cloud.larn.knowledge.domain.DocId
 import cloud.larn.knowledge.domain.DocStatus
 import cloud.larn.knowledge.domain.Kind
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Rule
 import cloud.larn.knowledge.domain.RuleHeading
 import cloud.larn.knowledge.domain.RuleId
@@ -32,13 +32,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
 sealed interface ParseResult {
-    data class Success(val doc: KnowledgeDoc) : ParseResult
+    data class Success(val doc: RuleDoc) : ParseResult
 
-    data class Failure(val errors: List<KnowledgeError>) : ParseResult
+    data class Failure(val errors: List<ContentError>) : ParseResult
 }
 
 /**
- * Turns one Markdown knowledge file into a [KnowledgeDoc]. Collects every error it can find in the file
+ * Turns one Markdown rule file into a [RuleDoc]. Collects every error it can find in the file
  * instead of stopping at the first; kaml's strict decoding stops at the first YAML-level problem
  * (unknown or missing key, malformed YAML) within a block.
  */
@@ -47,11 +47,12 @@ class MarkdownDocParser {
     private val markdown = Parser.builder().includeSourceSpans(IncludeSourceSpans.BLOCKS).build()
 
     fun parse(relativePath: String, content: String): ParseResult {
-        val path = KnowledgePath.normalize(relativePath)
+        val path = RulePath.normalize(relativePath)
         val errors = Errors(path)
-        val text = content.removePrefix("﻿").replace("\r\n", "\n")
+        // Drop the byte order mark (U+FEFF, "zero-width no-break space") that some editors write at the start of a UTF-8 file.
+        val text = content.removePrefix("\uFEFF").replace("\r\n", "\n")
 
-        val location = KnowledgePath.locate(path).getOrElse { errors.add(null, it.message!!); null }
+        val location = RulePath.locate(path).getOrElse { errors.add(null, it.message!!); null }
         val split = FrontMatterSplit.of(text)
         if (split == null) {
             errors.add(1, "Missing front matter: the file must start with a '---' line and close it with another '---' line")
@@ -64,7 +65,7 @@ class MarkdownDocParser {
 
         if (errors.list.isNotEmpty() || location == null || header == null) return ParseResult.Failure(errors.list)
         return ParseResult.Success(
-            KnowledgeDoc(
+            RuleDoc(
                 id = header.id,
                 title = header.title,
                 kind = header.kind,
@@ -92,10 +93,10 @@ class MarkdownDocParser {
         }
 
     private class Errors(private val path: String) {
-        val list = mutableListOf<KnowledgeError>()
+        val list = mutableListOf<ContentError>()
 
         fun add(line: Int?, message: String) {
-            list += KnowledgeError(path, line, message)
+            list += ContentError(path, line, message)
         }
     }
 

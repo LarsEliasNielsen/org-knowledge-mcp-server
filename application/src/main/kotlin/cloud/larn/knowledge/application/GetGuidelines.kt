@@ -2,8 +2,8 @@ package cloud.larn.knowledge.application
 
 import cloud.larn.knowledge.domain.DocStatus
 import cloud.larn.knowledge.domain.Kind
-import cloud.larn.knowledge.domain.KnowledgeBase
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleBase
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Layer
 import cloud.larn.knowledge.domain.OverrideAction
 import cloud.larn.knowledge.domain.ProjectContext
@@ -22,7 +22,7 @@ data class Guidelines(val rules: List<EffectiveRule>, val warnings: List<Guideli
  */
 data class EffectiveRule(
     val rule: Rule,
-    val doc: KnowledgeDoc,
+    val doc: RuleDoc,
     val language: String? = null,
     val replaces: List<RuleId> = emptyList(),
     val projectOverride: ProjectOverride? = null,
@@ -79,12 +79,12 @@ sealed interface NotInEffectReason {
  * 5. ordered by layer, then (language layer) the request's language order, then doc id, then position in the doc.
  */
 class GetGuidelines(
-    private val repository: KnowledgeRepository,
+    private val repository: RuleRepository,
     private val visibility: Visibility = Visibility(),
 ) {
     operator fun invoke(context: ProjectContext): Guidelines {
-        val knowledgeBase = repository.current()
-        val served = knowledgeBase.docs.filter { isServed(it) && it.scope.matches(context) }
+        val ruleBase = repository.current()
+        val served = ruleBase.docs.filter { isServed(it) && it.scope.matches(context) }
         val candidates = served.flatMap { doc -> doc.rules.filter(Rule::isActive).map { doc to it } }
 
         val candidateIds = candidates.map { (_, rule) -> rule.id }.toSet()
@@ -113,12 +113,12 @@ class GetGuidelines(
 
         val warnings = context.overrides
             .filter { it.rule !in inEffectIds }
-            .map { warningFor(it.rule, knowledgeBase, context, replacedBy, inEffectIds) }
+            .map { warningFor(it.rule, ruleBase, context, replacedBy, inEffectIds) }
 
         return Guidelines(rules, warnings)
     }
 
-    private fun isServed(doc: KnowledgeDoc): Boolean =
+    private fun isServed(doc: RuleDoc): Boolean =
         doc.status != DocStatus.DEPRECATED && visibility.isVisible(doc)
 
     private fun order(context: ProjectContext): Comparator<EffectiveRule> = compareBy<EffectiveRule>(
@@ -130,17 +130,17 @@ class GetGuidelines(
 
     private fun warningFor(
         id: RuleId,
-        knowledgeBase: KnowledgeBase,
+        ruleBase: RuleBase,
         context: ProjectContext,
         replacedBy: Map<RuleId, RuleId>,
         inEffectIds: Set<RuleId>,
     ): GuidelineWarning {
-        val (rule, doc) = knowledgeBase.rule(id) ?: return GuidelineWarning.UnknownRule(id)
+        val (rule, doc) = ruleBase.rule(id) ?: return GuidelineWarning.UnknownRule(id)
         return when {
             !rule.isActive -> GuidelineWarning.DeprecatedRule(
                 id,
                 rule.supersededBy,
-                rule.supersededBy?.let { successorInEffect(it, knowledgeBase, replacedBy, inEffectIds) },
+                rule.supersededBy?.let { successorInEffect(it, ruleBase, replacedBy, inEffectIds) },
             )
             !isServed(doc) -> GuidelineWarning.RuleNotInEffect(id, NotInEffectReason.DocumentNotServed(doc.status))
             !doc.scope.matches(context) -> GuidelineWarning.RuleNotInEffect(id, NotInEffectReason.OutOfScope)
@@ -154,7 +154,7 @@ class GetGuidelines(
      */
     private fun successorInEffect(
         start: RuleId,
-        knowledgeBase: KnowledgeBase,
+        ruleBase: RuleBase,
         replacedBy: Map<RuleId, RuleId>,
         inEffectIds: Set<RuleId>,
     ): RuleId? {
@@ -162,7 +162,7 @@ class GetGuidelines(
         var current: RuleId? = start
         while (current != null && visited.add(current)) {
             if (current in inEffectIds) return current
-            current = replacedBy[current] ?: knowledgeBase.rule(current)?.rule?.takeUnless { it.isActive }?.supersededBy
+            current = replacedBy[current] ?: ruleBase.rule(current)?.rule?.takeUnless { it.isActive }?.supersededBy
         }
         return null
     }

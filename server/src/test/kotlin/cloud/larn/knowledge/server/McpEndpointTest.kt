@@ -1,7 +1,7 @@
 package cloud.larn.knowledge.server
 
-import cloud.larn.knowledge.domain.KnowledgeBase
-import cloud.larn.knowledge.infrastructure.source.InMemoryKnowledgeRepository
+import cloud.larn.knowledge.domain.RuleBase
+import cloud.larn.knowledge.infrastructure.source.InMemoryRuleRepository
 import cloud.larn.knowledge.server.config.ServerConfig
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -34,7 +34,7 @@ class McpEndpointTest {
         block: suspend ApplicationTestBuilder.() -> Unit,
     ) = testApplication {
         application {
-            configureServer(ServerConfig(allowedHosts), buildInfo, InMemoryKnowledgeRepository(KnowledgeBase.EMPTY))
+            configureServer(ServerConfig(allowedHosts), buildInfo, InMemoryRuleRepository(RuleBase.EMPTY))
         }
         block()
     }
@@ -79,7 +79,7 @@ class McpEndpointTest {
         val mcp = connect()
 
         val result = mcp.callTool("server_info", emptyMap())
-        result.content shouldBe listOf(TextContent("knowledge-mcp-server abc123: 0 documents, 0 rules"))
+        result.content shouldBe listOf(TextContent("knowledge-mcp-server abc123: 0 documents, 0 rules, 0 articles, 0 chunks"))
         result.structuredContent?.get("version")?.jsonPrimitive?.content shouldBe "abc123"
         mcp.close()
     }

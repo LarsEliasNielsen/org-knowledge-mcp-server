@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.server.mcp.tools
 
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Scope
 import cloud.larn.knowledge.domain.ScopeDimension
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -35,6 +35,14 @@ class ToolArguments(private val arguments: JsonObject?, allowed: Set<String>) {
         null, JsonNull -> null
         is JsonPrimitive if value.isString -> value.content
         else -> throw ToolInputException("Argument '$name' must be a string")
+    }
+
+    /** A whole number, given as a JSON number; strings such as "5" are rejected. */
+    fun int(name: String): Int? = when (val value = arguments?.get(name)) {
+        null, JsonNull -> null
+        is JsonPrimitive if !value.isString -> value.content.toIntOrNull()
+            ?: throw ToolInputException("Argument '$name' must be a whole number")
+        else -> throw ToolInputException("Argument '$name' must be a whole number")
     }
 
     fun requiredString(name: String): String =
@@ -99,7 +107,7 @@ fun Scope.describe(): String = ScopeDimension.entries
     .ifEmpty { "everyone" }
 
 /** The catalogue fields of a document, shared by list_docs, get_doc and get_guidelines. */
-fun KnowledgeDoc.summaryJson(): JsonObject = buildJsonObject {
+fun RuleDoc.summaryJson(): JsonObject = buildJsonObject {
     put("id", id.value)
     put("title", title)
     put("kind", lowercaseName(kind))
@@ -112,7 +120,7 @@ fun KnowledgeDoc.summaryJson(): JsonObject = buildJsonObject {
 }
 
 /** One-line provenance header: `> java-error-handling · guideline · language layer · active · scope: … · owner: …`. */
-fun KnowledgeDoc.headerLine(): String =
+fun RuleDoc.headerLine(): String =
     "> $id · ${lowercaseName(kind)} · ${lowercaseName(layer)} layer · ${lowercaseName(status)} · " +
         "scope: ${scope.describe()} · owner: $owner"
 

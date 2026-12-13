@@ -3,8 +3,8 @@ package cloud.larn.knowledge.application
 import cloud.larn.knowledge.domain.DocId
 import cloud.larn.knowledge.domain.DocStatus
 import cloud.larn.knowledge.domain.Kind
-import cloud.larn.knowledge.domain.KnowledgeBase
-import cloud.larn.knowledge.domain.KnowledgeDoc
+import cloud.larn.knowledge.domain.RuleBase
+import cloud.larn.knowledge.domain.RuleDoc
 import cloud.larn.knowledge.domain.Layer
 import cloud.larn.knowledge.domain.OverrideAction
 import cloud.larn.knowledge.domain.ProjectContext
@@ -50,8 +50,8 @@ class GetGuidelinesTest {
 
     private val orgRules = listOf("ORG-A-002", "ORG-A-001", "ORG-ADR-001", "ORG-B-001")
 
-    private fun resolve(context: ProjectContext, knowledge: List<KnowledgeDoc> = docs, includeDrafts: Boolean = false) =
-        GetGuidelines({ KnowledgeBase(knowledge) }, Visibility(includeDrafts))(context)
+    private fun resolve(context: ProjectContext, ruleDocs: List<RuleDoc> = docs, includeDrafts: Boolean = false) =
+        GetGuidelines({ RuleBase(ruleDocs) }, Visibility(includeDrafts))(context)
 
     private fun Guidelines.ids() = rules.map { it.rule.id.value }
 
@@ -72,11 +72,11 @@ class GetGuidelinesTest {
 
     @Test
     fun `rules from every document kind are served and carry their kind`() {
-        val knowledge = Kind.entries.mapIndexed { index, kind ->
+        val ruleDocs = Kind.entries.mapIndexed { index, kind ->
             doc("org-${kind.name.lowercase()}", Layer.ORG, kind = kind, rules = listOf(rule("ORG-K-00$index")))
         }
 
-        val rules = resolve(ProjectContext(), knowledge).rules
+        val rules = resolve(ProjectContext(), ruleDocs).rules
 
         rules.map { it.kind }.toSet() shouldBe Kind.entries.toSet()
         rules.single { it.doc.id == DocId("org-adr") }.kind shouldBe Kind.ADR
@@ -134,19 +134,19 @@ class GetGuidelinesTest {
 
     @Test
     fun `overrides chain across layers`() {
-        val knowledge = listOf(
+        val ruleDocs = listOf(
             doc("org-a", Layer.ORG, rules = listOf(rule("ORG-A-001"))),
             doc("java-a", Layer.LANGUAGE, Scope(languages = setOf("java")), rules = listOf(rule("JAVA-A-001", overrides = listOf("ORG-A-001")))),
             doc("pay-a", Layer.TEAM, Scope(teams = setOf("payments")), rules = listOf(rule("PAY-A-001", overrides = listOf("JAVA-A-001")))),
         )
 
-        resolve(ProjectContext(team = "payments", languages = listOf("java")), knowledge).ids() shouldContainExactly listOf("PAY-A-001")
-        resolve(ProjectContext(languages = listOf("java")), knowledge).ids() shouldContainExactly listOf("JAVA-A-001")
+        resolve(ProjectContext(team = "payments", languages = listOf("java")), ruleDocs).ids() shouldContainExactly listOf("PAY-A-001")
+        resolve(ProjectContext(languages = listOf("java")), ruleDocs).ids() shouldContainExactly listOf("JAVA-A-001")
     }
 
     @Test
     fun `a deprecated overriding rule does not drop its target`() {
-        val knowledge = listOf(
+        val ruleDocs = listOf(
             doc("org-a", Layer.ORG, rules = listOf(rule("ORG-A-001"))),
             doc(
                 "pay-a",
@@ -156,7 +156,7 @@ class GetGuidelinesTest {
             ),
         )
 
-        resolve(ProjectContext(team = "payments"), knowledge).ids() shouldContainExactly listOf("ORG-A-001")
+        resolve(ProjectContext(team = "payments"), ruleDocs).ids() shouldContainExactly listOf("ORG-A-001")
     }
 
     // --- Drafts ---
@@ -173,8 +173,8 @@ class GetGuidelinesTest {
 
     @Test
     fun `project overrides waive, replace and extend shared rules`() {
-        val replace = ProjectOverride(RuleId("ORG-A-001"), OverrideAction.REPLACE, doc = "docs/knowledge/a.md", reason = "Legacy")
-        val extend = ProjectOverride(RuleId("JAVA-A-003"), OverrideAction.EXTEND, doc = "docs/knowledge/b.md")
+        val replace = ProjectOverride(RuleId("ORG-A-001"), OverrideAction.REPLACE, doc = "docs/rules/a.md", reason = "Legacy")
+        val extend = ProjectOverride(RuleId("JAVA-A-003"), OverrideAction.EXTEND, doc = "docs/rules/b.md")
         val context = ProjectContext(
             languages = listOf("java"),
             overrides = listOf(ProjectOverride(RuleId("JAVA-A-001"), OverrideAction.WAIVE, reason = "Not relevant"), replace, extend),
@@ -250,7 +250,7 @@ class GetGuidelinesTest {
 
     @Test
     fun `successors are followed through further deprecations and stop where nothing applies`() {
-        val knowledge = listOf(
+        val ruleDocs = listOf(
             doc(
                 "org-a",
                 Layer.ORG,
@@ -268,7 +268,7 @@ class GetGuidelinesTest {
             overrides = listOf(ProjectOverride(RuleId("ORG-A-001"), OverrideAction.WAIVE), ProjectOverride(RuleId("ORG-A-004"), OverrideAction.WAIVE)),
         )
 
-        resolve(context, knowledge).warnings shouldContainExactly listOf(
+        resolve(context, ruleDocs).warnings shouldContainExactly listOf(
             GuidelineWarning.DeprecatedRule(RuleId("ORG-A-001"), RuleId("ORG-A-002"), successorInEffect = RuleId("ORG-A-003")),
             GuidelineWarning.DeprecatedRule(RuleId("ORG-A-004"), RuleId("KT-A-001"), successorInEffect = null),
         )
@@ -282,12 +282,12 @@ class GetGuidelinesTest {
     }
 
     @Test
-    fun `reads the current knowledge base on every call`() {
-        var current = KnowledgeBase(emptyList())
+    fun `reads the current rule base on every call`() {
+        var current = RuleBase(emptyList())
         val getGuidelines = GetGuidelines({ current })
 
         getGuidelines(ProjectContext()).rules.shouldBeEmpty()
-        current = KnowledgeBase(docs)
+        current = RuleBase(docs)
         getGuidelines(ProjectContext()).ids() shouldContainExactly orgRules
     }
 
@@ -298,7 +298,7 @@ class GetGuidelinesTest {
         kind: Kind = Kind.GUIDELINE,
         status: DocStatus = DocStatus.ACTIVE,
         rules: List<Rule>,
-    ) = KnowledgeDoc(
+    ) = RuleDoc(
         id = DocId(id),
         title = id,
         kind = kind,

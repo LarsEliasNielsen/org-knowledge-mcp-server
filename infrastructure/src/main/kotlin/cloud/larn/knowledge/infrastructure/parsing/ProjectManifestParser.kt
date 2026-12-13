@@ -1,6 +1,6 @@
 package cloud.larn.knowledge.infrastructure.parsing
 
-import cloud.larn.knowledge.application.KnowledgeError
+import cloud.larn.knowledge.application.ContentError
 import cloud.larn.knowledge.domain.OverrideAction
 import cloud.larn.knowledge.domain.ProjectContext
 import cloud.larn.knowledge.domain.ProjectOverride
@@ -14,11 +14,11 @@ import kotlinx.serialization.Serializable
 sealed interface ManifestResult {
     data class Success(val context: ProjectContext) : ManifestResult
 
-    data class Failure(val errors: List<KnowledgeError>) : ManifestResult
+    data class Failure(val errors: List<ContentError>) : ManifestResult
 }
 
 /**
- * Parses a project's `.knowledge.yaml` into a [ProjectContext]. The server never reads manifests (agents pass them
+ * Parses a project's `.rules.yaml` into a [ProjectContext]. The server never reads manifests (agents pass them
  * to get_guidelines); this is for tests that keep examples in sync and for a future project-repo lint.
  */
 object ProjectManifestParser {
@@ -28,7 +28,7 @@ object ProjectManifestParser {
         val manifest = try {
             yaml.decodeFromString(ManifestYaml.serializer(), content)
         } catch (e: YamlException) {
-            return ManifestResult.Failure(listOf(KnowledgeError(path, e.line, e.message)))
+            return ManifestResult.Failure(listOf(ContentError(path, e.line, e.message)))
         }
 
         val errors = mutableListOf<String>()
@@ -60,7 +60,7 @@ object ProjectManifestParser {
                 errors += e.message ?: "Invalid manifest"
             }
         }
-        return ManifestResult.Failure(errors.map { KnowledgeError(path, null, it) })
+        return ManifestResult.Failure(errors.map { ContentError(path, null, it) })
     }
 
     @Serializable

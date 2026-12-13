@@ -1,0 +1,76 @@
+title: Kotlin guidelines
+owner: kotlin-guild
+description: How we write Kotlin services - style, domain modelling, persistence, concurrency and builds.
+
+articles:
+  collections-and-sequences:
+    topics: [lists versus sequences, lazy evaluation, collection pitfalls]
+    aliases: [collection functions]
+  coroutines-in-practice:
+    topics: [structured concurrency, choosing a dispatcher, cancelling coroutines, testing suspend functions]
+    aliases: [async Kotlin, suspend functions]
+  domain-driven-design:
+    topics: [aggregates and entities, bounded contexts, ubiquitous language]
+    aliases: [DDD]
+  error-modelling-exceptions-vs-result:
+    topics: [when to throw an exception, sealed result types, mapping errors to HTTP status codes]
+    aliases: [error handling, Result type, Either]
+  event-driven-design:
+    topics: [domain events, publishing events after commit, consuming events idempotently]
+    aliases: [events, messaging]
+  extensibility-design-patterns:
+    topics: [composition over inheritance, strategy and factory patterns, test data builders]
+    aliases: [design patterns, extensibility]
+  extension-functions:
+    topics: [when to write an extension function, mapping between layers]
+    aliases: [extensions]
+  gradle-build-conventions:
+    topics: [splitting a build into modules, convention plugins, version catalog, build speed]
+    aliases: [Gradle setup, build logic]
+  jpa-and-kotlin:
+    topics: [JPA entities in Kotlin, data classes as entities, Hibernate and Kotlin]
+    aliases: [Hibernate, ORM, persistence]
+  kotlin-style:
+    topics: [Kotlin coding style, immutability, null safety, naming]
+    aliases: [Kotlin conventions, code style]
+  money-and-rounding:
+    topics: [representing money, rounding mode for money, splitting an amount without losing cents]
+    aliases: [BigDecimal, currency amounts]
+  openapi-documentation:
+    topics: [documenting a REST API, Swagger annotations]
+    aliases: [Swagger, API documentation]
+  value-classes-and-domain-primitives:
+    topics: [wrapping ids and amounts in types, value class serialization]
+    aliases: [inline classes, domain primitives, tiny types]
+
+glossary:
+  - term: DSL
+    expansion: domain-specific language
+    definition: A small language for one purpose, in Kotlin usually built from lambdas with receivers, such as the Gradle Kotlin DSL or a test data builder.
+    article: extensibility-design-patterns
+  - term: DTO
+    expansion: data transfer object
+    definition: A plain object that carries data across a boundary, such as an API request or response, without behaviour.
+    article: extension-functions
+  - term: BOM
+    expansion: bill of materials
+    definition: A Maven or Gradle platform that pins the versions of a family of libraries, so they are declared once.
+    article: gradle-build-conventions
+  - term: IO
+    expansion: input/output
+    definition: Reading and writing outside the process, such as files, network and databases; Dispatchers.IO runs blocking calls of this kind.
+    article: coroutines-in-practice
+    section: dispatchers
+  - term: JDK
+    expansion: Java Development Kit
+    definition: The Java toolchain - compiler, runtime and standard library - that Kotlin on the JVM builds and runs on.
+    article: extension-functions
+  - term: JEP
+    expansion: JDK Enhancement Proposal
+    definition: A numbered proposal for a change to the Java platform.
+    article: jpa-and-kotlin
+  - term: ISO 4217
+    aliases: [ISO]
+    definition: The international standard for currency codes, such as EUR and DKK, and the number of minor units each currency has.
+    article: money-and-rounding
+    section: currencies

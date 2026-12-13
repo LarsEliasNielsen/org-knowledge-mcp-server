@@ -1,7 +1,7 @@
 package cloud.larn.knowledge.domain
 
 /**
- * The context an agent passes for its project, mirroring `.knowledge.yaml`.
+ * The context an agent passes for its project, mirroring `.rules.yaml`.
  * [languages] keeps its order: the language layer of resolved guidelines follows it.
  */
 data class ProjectContext(

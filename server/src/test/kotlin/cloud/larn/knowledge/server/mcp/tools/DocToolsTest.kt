@@ -1,7 +1,7 @@
 package cloud.larn.knowledge.server.mcp.tools
 
 import cloud.larn.knowledge.application.GetDoc
-import cloud.larn.knowledge.application.KnowledgeRepository
+import cloud.larn.knowledge.application.RuleRepository
 import cloud.larn.knowledge.application.ListDocs
 import cloud.larn.knowledge.application.Visibility
 import cloud.larn.knowledge.server.McpTestSupport
@@ -23,7 +23,7 @@ import kotlinx.serialization.json.putJsonObject
 import kotlin.test.Test
 
 class DocToolsTest {
-    private val repository = KnowledgeRepository { McpTestSupport.fixtureKnowledgeBase }
+    private val repository = RuleRepository { McpTestSupport.fixtureRuleBase }
     private val listDocs = ListDocsTool(ListDocs(repository))
     private val getDoc = GetDocTool(GetDoc(repository))
 
@@ -51,7 +51,7 @@ class DocToolsTest {
 
         result.isError shouldBe null
         result.documentIds() shouldContainExactly listOf("adr-0001-events", "org-review", "java-errors", "kotlin-coroutines", "pay-errors")
-        result.text shouldStartWith "Knowledge documents (5):"
+        result.text shouldStartWith "Rule documents (5):"
         result.text shouldContain "- `java-errors` Java errors (guideline, language layer, scope: languages: java): Fixture Java guideline."
         result.text shouldContain "- `pay-errors` Payments errors (guideline, team layer, scope: languages: java; teams: payments): Fixture team guideline."
     }
@@ -77,7 +77,7 @@ class DocToolsTest {
     fun `filters by kind, case-insensitively, and by owner`() {
         listDocs.call(args("kind" to "ADR")).documentIds() shouldContainExactly listOf("adr-0001-events")
         listDocs.call(args("owner" to "payments-team")).documentIds() shouldContainExactly listOf("pay-errors")
-        listDocs.call(args("kind" to "service")).text shouldBe "No knowledge documents match."
+        listDocs.call(args("kind" to "service")).text shouldBe "No documents match."
     }
 
     @Test
@@ -91,9 +91,9 @@ class DocToolsTest {
         with(listDocs.call(args("kind" to "howto"))) {
             isError shouldBe true
             errorCode() shouldBe "invalid_arguments"
-            text shouldBe "Invalid kind 'howto': expected one of guideline, architecture, adr, library, service"
+            text shouldBe "Invalid kind 'howto': expected one of guideline, architecture, adr, library, service, article"
         }
-        listDocs.call(args("team" to "payments")).text shouldBe "Unknown argument(s) team; expected kind, owner"
+        listDocs.call(args("team" to "payments")).text shouldBe "Unknown argument(s) team; expected collection, kind, owner"
         listDocs.call(buildJsonObject { put("kind", 3) }).text shouldBe "Argument 'kind' must be a string"
     }
 

@@ -11,13 +11,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 
-/** list_docs and get_doc end to end over the MCP endpoint, against the fixture knowledge base. */
+/** list_docs and get_doc end to end over the MCP endpoint, against the fixture rule base. */
 class DocToolsIntegrationTest {
     @Test
     fun `lists all tools as read-only`() = mcpTest { client ->
         val tools = client.listTools().tools
 
-        tools.map { it.name } shouldContainExactly listOf("server_info", "list_docs", "get_doc", "get_guidelines")
+        tools.map { it.name } shouldContainExactly listOf("server_info", "list_docs", "get_doc", "get_guidelines", "get_article", "search_docs", "define_term")
         tools.all { it.annotations?.readOnlyHint == true } shouldBe true
     }
 
@@ -26,7 +26,7 @@ class DocToolsIntegrationTest {
         val instructions = client.serverInstructions!!
 
         instructions shouldContain "org < language < team < project"
-        instructions shouldContain "Read `.knowledge.yaml`"
+        instructions shouldContain "Read `.rules.yaml`"
         instructions shouldContain "call get_guidelines"
     }
 

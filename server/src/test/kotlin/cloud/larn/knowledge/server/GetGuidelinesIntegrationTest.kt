@@ -10,7 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 
-/** get_guidelines end to end over the MCP endpoint, against the fixture knowledge base. */
+/** get_guidelines end to end over the MCP endpoint, against the fixture rule base. */
 class GetGuidelinesIntegrationTest {
     private fun CallToolResult.ruleIds() =
         structuredContent!!["rules"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
@@ -51,8 +51,8 @@ class GetGuidelinesIntegrationTest {
                 "languages" to listOf("java"),
                 "overrides" to listOf(
                     mapOf("rule" to "FX-REV-001", "action" to "waive", "reason" to "Solo project"),
-                    mapOf("rule" to "FX-JAVA-002", "action" to "replace", "doc" to "docs/knowledge/errors.md"),
-                    mapOf("rule" to "FX-JAVA-003", "action" to "extend", "doc" to "docs/knowledge/logging.md"),
+                    mapOf("rule" to "FX-JAVA-002", "action" to "replace", "doc" to "docs/rules/errors.md"),
+                    mapOf("rule" to "FX-JAVA-003", "action" to "extend", "doc" to "docs/rules/logging.md"),
                 ),
             ),
         )
@@ -61,7 +61,7 @@ class GetGuidelinesIntegrationTest {
         result.rule("FX-JAVA-002").containsKey("body") shouldBe false
         result.rule("FX-JAVA-002")["projectOverride"]!!.jsonObject["action"]!!.jsonPrimitive.content shouldBe "replace"
         result.rule("FX-JAVA-003")["body"]!!.jsonPrimitive.content shouldBe "Log where handled."
-        result.rule("FX-JAVA-003")["projectOverride"]!!.jsonObject["doc"]!!.jsonPrimitive.content shouldBe "docs/knowledge/logging.md"
+        result.rule("FX-JAVA-003")["projectOverride"]!!.jsonObject["doc"]!!.jsonPrimitive.content shouldBe "docs/rules/logging.md"
     }
 
     @Test
