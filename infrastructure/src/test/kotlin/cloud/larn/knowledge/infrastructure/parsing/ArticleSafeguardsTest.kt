@@ -50,6 +50,14 @@ class ArticleSafeguardsTest {
     }
 
     @Test
+    fun `keeps comment markers inside inline code, which readers see`() {
+        val content = "# Title\n\nStart a comment with `<!--` and end it with ``-->``.\n\nThis paragraph stays.\n"
+
+        check(content).text shouldBe content
+        check(content).warnings.shouldBeEmpty()
+    }
+
+    @Test
     fun `collection files are stripped of invisible characters but never of comments`() {
         check("title: Py\u200Bthon <!-- x -->\n", markdown = false).text shouldBe "title: Python <!-- x -->\n"
     }

@@ -78,7 +78,9 @@ class ArticleSafeguards(phrases: List<String>) {
         val result = runs.joinToString("\n") { run ->
             val joined = run.lines.joinToString("\n")
             if (run.code) return@joinToString joined
-            HTML_COMMENT.replace(joined) { match ->
+            COMMENT_OR_CODE_SPAN.replace(joined) { match ->
+                // A code span shows its text, comment markers included, so it is kept as written.
+                if (match.groups[CODE_SPAN] != null) return@replace match.value
                 removed++
                 firstLine = firstLine ?: (run.start + lineAt(joined, match.range.first))
                 "\n".repeat(match.value.count { it == '\n' })
@@ -96,7 +98,11 @@ class ArticleSafeguards(phrases: List<String>) {
         private val INVISIBLE = Regex("[\\p{Cf}\\x{E0100}-\\x{E01EF}]")
 
         /** An HTML comment; one left open runs to the end of the text, as CommonMark hides it to the end. */
-        private val HTML_COMMENT = Regex("<!--[\\s\\S]*?(-->|\\z)")
+        private const val HTML_COMMENT = "<!--[\\s\\S]*?(?:-->|\\z)"
+
+        /** An inline code span: a run of backticks, then text, then a run of the same length. */
+        private const val CODE_SPAN = "span"
+        private val COMMENT_OR_CODE_SPAN = Regex("(?<$CODE_SPAN>(?<ticks>`+)[\\s\\S]*?(?<!`)\\k<ticks>(?!`))|$HTML_COMMENT")
         private val FENCE = Regex("^ {0,3}(`{3,}|~{3,})")
 
         /** The phrase list kept in the repo at `infrastructure/src/main/resources/safeguards/`. */
